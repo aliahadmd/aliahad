@@ -48,8 +48,10 @@ export function LikeButton({ slug, initialCount }: { slug: string; initialCount:
 			onClick={like}
 			disabled={liked}
 			aria-label="Like this post"
-			className={`inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-3 py-1 text-xs font-medium transition-colors ${
-				liked ? "text-rose-500" : "text-neutral-500 hover:border-neutral-300 hover:text-neutral-700"
+			className={`inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-3 py-1 text-xs font-medium transition-colors dark:border-neutral-800 ${
+				liked
+					? "text-rose-500"
+					: "text-neutral-500 hover:border-neutral-300 hover:text-neutral-700 dark:text-neutral-400 dark:hover:border-neutral-700 dark:hover:text-neutral-200"
 			}`}
 		>
 			<HeartIcon filled={liked} />

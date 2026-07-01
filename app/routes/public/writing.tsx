@@ -43,7 +43,10 @@ export default function Writing({ loaderData }: Route.ComponentProps) {
 	return (
 		<main>
 			<nav className="text-sm text-neutral-400">
-				<Link to="/" className="text-neutral-500 hover:text-neutral-900">
+				<Link
+					to="/"
+					className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+				>
 					{settings.displayName || "Home"}
 				</Link>
 				<span className="mx-2">/</span>
@@ -56,13 +59,13 @@ export default function Writing({ loaderData }: Route.ComponentProps) {
 
 			{groups.map(({ year, posts }) => (
 				<section key={year} className="mt-12">
-					<h2 className="text-sm text-neutral-400">{year}</h2>
+					<h2 className="text-sm text-neutral-400 dark:text-neutral-500">{year}</h2>
 					<ul className="mt-4 space-y-3.5">
 						{posts.map((post) => (
 							<li key={post.id}>
 								<Link
 									to={`/writing/${post.slug}`}
-									className="text-[15px] font-medium text-neutral-900 hover:text-neutral-500"
+									className="text-[15px] font-medium text-neutral-900 hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
 								>
 									{post.title}
 								</Link>

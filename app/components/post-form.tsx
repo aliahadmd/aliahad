@@ -3,6 +3,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { postInputSchema, type PostFormValues, type PostInput } from "~/lib/schemas";
 import { slugify } from "~/lib/slugify";
+import { inputClass, primaryButtonClass } from "~/lib/styles";
 import { MarkdownEditor } from "./markdown-editor";
 
 export type PostSubmitResult = { error: string; field?: "slug" } | undefined;
@@ -15,9 +16,6 @@ type PostFormProps = {
 	onSubmit: (input: PostInput) => Promise<PostSubmitResult>;
 	onDelete?: () => Promise<void>;
 };
-
-const inputClass =
-	"w-full rounded-md border border-neutral-200 px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none";
 
 export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDelete }: PostFormProps) {
 	const {
@@ -68,13 +66,13 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 	return (
 		<form onSubmit={submit} className="flex flex-col gap-5">
 			{errors.root && (
-				<p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600">
+				<p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-950 dark:text-rose-400">
 					{errors.root.message}
 				</p>
 			)}
 
 			<div>
-				<label htmlFor="post-title" className="mb-1 block text-xs font-medium text-neutral-500">
+				<label htmlFor="post-title" className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
 					Title
 				</label>
 				<input
@@ -84,11 +82,11 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 					className={`${inputClass} text-base font-medium`}
 					{...register("title")}
 				/>
-				{errors.title && <p className="mt-1 text-xs text-rose-600">{errors.title.message}</p>}
+				{errors.title && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.title.message}</p>}
 			</div>
 
 			<div>
-				<label htmlFor="post-slug" className="mb-1 block text-xs font-medium text-neutral-500">
+				<label htmlFor="post-slug" className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
 					Slug
 				</label>
 				<input
@@ -102,19 +100,19 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 						},
 					})}
 				/>
-				{errors.slug && <p className="mt-1 text-xs text-rose-600">{errors.slug.message}</p>}
+				{errors.slug && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.slug.message}</p>}
 			</div>
 
 			<div>
-				<label htmlFor="post-excerpt" className="mb-1 block text-xs font-medium text-neutral-500">
+				<label htmlFor="post-excerpt" className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
 					Excerpt <span className="font-normal text-neutral-400">(optional, used for SEO)</span>
 				</label>
 				<textarea id="post-excerpt" rows={2} className={inputClass} {...register("excerpt")} />
-				{errors.excerpt && <p className="mt-1 text-xs text-rose-600">{errors.excerpt.message}</p>}
+				{errors.excerpt && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.excerpt.message}</p>}
 			</div>
 
 			<div>
-				<span className="mb-1 block text-xs font-medium text-neutral-500">Content</span>
+				<span className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Content</span>
 				<Controller
 					control={control}
 					name="content"
@@ -124,10 +122,10 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 				/>
 			</div>
 
-			<div className="flex items-center justify-between border-t border-neutral-100 pt-5">
+			<div className="flex items-center justify-between border-t border-neutral-100 pt-5 dark:border-neutral-800">
 				<div className="flex items-center gap-3">
 					<select
-						className="rounded-md border border-neutral-200 px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none"
+						className="rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
 						{...register("status")}
 					>
 						<option value="draft">Draft</option>
@@ -136,18 +134,20 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 					<button
 						type="submit"
 						disabled={isSubmitting}
-						className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700 disabled:opacity-50"
+						className={`${primaryButtonClass} px-4 py-2`}
 					>
 						{isSubmitting ? "Saving…" : submitLabel}
 					</button>
-					{saved && <span className="text-sm text-emerald-600">Saved ✓</span>}
+					{saved && (
+						<span className="text-sm text-emerald-600 dark:text-emerald-400">Saved ✓</span>
+					)}
 				</div>
 				{onDelete && (
 					<button
 						type="button"
 						onClick={handleDelete}
 						disabled={deleting}
-						className="text-sm font-medium text-rose-600 hover:text-rose-700 disabled:opacity-50"
+						className="text-sm font-medium text-rose-600 hover:text-rose-700 disabled:opacity-50 dark:text-rose-400 dark:hover:text-rose-300"
 					>
 						{deleting ? "Deleting…" : "Delete post"}
 					</button>

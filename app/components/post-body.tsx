@@ -8,7 +8,7 @@ import remarkGfm from "remark-gfm";
  */
 export function PostBody({ content }: { content: string }) {
 	return (
-		<div className="prose prose-neutral max-w-none prose-headings:font-semibold prose-a:underline-offset-4">
+		<div className="prose prose-neutral max-w-none prose-headings:font-semibold prose-a:underline-offset-4 dark:prose-invert">
 			<ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
 				{content}
 			</ReactMarkdown>

@@ -11,6 +11,7 @@ import {
 	type SettingsFormValues,
 	type SettingsInput,
 } from "~/lib/schemas";
+import { inputClass, primaryButtonClass } from "~/lib/styles";
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
@@ -21,9 +22,6 @@ export async function loader({ context }: Route.LoaderArgs) {
 export function meta() {
 	return [{ title: "Settings — Admin" }];
 }
-
-const inputClass =
-	"w-full rounded-md border border-neutral-200 px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none";
 
 function Field({
 	label,
@@ -36,11 +34,11 @@ function Field({
 }) {
 	return (
 		<div>
-			<label className="mb-1 block text-xs font-medium text-neutral-500">
+			<label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
 				{label}
 				{children}
 			</label>
-			{error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+			{error && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
 		</div>
 	);
 }
@@ -115,13 +113,15 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 
 			<form onSubmit={submit} className="mt-6 flex max-w-lg flex-col gap-5">
 				{errors.root && (
-					<p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600">
+					<p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-950 dark:text-rose-400">
 						{errors.root.message}
 					</p>
 				)}
 
 				<div>
-					<span className="mb-1 block text-xs font-medium text-neutral-500">Avatar</span>
+					<span className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+						Avatar
+					</span>
 					<div className="flex items-center gap-4">
 						{avatarKey ? (
 							<img
@@ -130,9 +130,9 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 								className="h-14 w-14 rounded-full object-cover"
 							/>
 						) : (
-							<div className="h-14 w-14 rounded-full bg-neutral-100" />
+							<div className="h-14 w-14 rounded-full bg-neutral-100 dark:bg-neutral-800" />
 						)}
-						<label className="cursor-pointer rounded-md border border-neutral-200 px-3 py-1.5 text-sm text-neutral-700 transition-colors hover:border-neutral-300">
+						<label className="cursor-pointer rounded-md border border-neutral-200 px-3 py-1.5 text-sm text-neutral-700 transition-colors hover:border-neutral-300 dark:border-neutral-800 dark:text-neutral-300 dark:hover:border-neutral-700">
 							{uploading ? "Uploading…" : "Upload image"}
 							<input
 								type="file"
@@ -146,7 +146,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 							<button
 								type="button"
 								onClick={() => setValue("avatarKey", null, { shouldDirty: true })}
-								className="text-sm text-neutral-500 hover:text-neutral-900"
+								className="text-sm text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 							>
 								Remove
 							</button>
@@ -193,11 +193,13 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 					<button
 						type="submit"
 						disabled={isSubmitting || uploading}
-						className="w-fit rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700 disabled:opacity-50"
+						className={`${primaryButtonClass} w-fit px-4 py-2`}
 					>
 						{isSubmitting ? "Saving…" : "Save settings"}
 					</button>
-					{saved && <span className="text-sm text-emerald-600">Saved ✓</span>}
+					{saved && (
+						<span className="text-sm text-emerald-600 dark:text-emerald-400">Saved ✓</span>
+					)}
 				</div>
 			</form>
 		</main>

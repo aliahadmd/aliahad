@@ -19,14 +19,14 @@ export function MarkdownEditor(props: {
 }) {
 	const hydrated = useHydrated();
 	const fallback = (
-		<div className="flex min-h-72 items-center rounded-md border border-neutral-200 p-4 text-sm text-neutral-400">
+		<div className="flex min-h-72 items-center rounded-md border border-neutral-200 p-4 text-sm text-neutral-400 dark:border-neutral-800">
 			Loading editor…
 		</div>
 	);
 	// Server render and first client render match, avoiding hydration mismatch
 	if (!hydrated) return fallback;
 	return (
-		<div className="rounded-md border border-neutral-200 [&_.mdxeditor-toolbar]:rounded-t-md">
+		<div className="rounded-md border border-neutral-200 dark:border-neutral-800 [&_.mdxeditor-toolbar]:rounded-t-md">
 			<Suspense fallback={fallback}>
 				<Editor {...props} />
 			</Suspense>

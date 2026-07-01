@@ -5,6 +5,7 @@ import type { Route } from "./+types/login";
 import { cloudflareContext } from "~/lib/context.server";
 import { loginSchema, type LoginValues } from "~/lib/schemas";
 import { isAuthenticated } from "~/lib/session.server";
+import { inputClass, primaryButtonClass } from "~/lib/styles";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
@@ -46,7 +47,10 @@ export default function Login() {
 		<main className="flex min-h-screen items-center justify-center px-6">
 			<form onSubmit={submit} className="w-full max-w-xs">
 				<h1 className="text-lg font-bold">Admin</h1>
-				<label htmlFor="password" className="mt-6 block text-xs font-medium text-neutral-500">
+				<label
+					htmlFor="password"
+					className="mt-6 block text-xs font-medium text-neutral-500 dark:text-neutral-400"
+				>
 					Password
 				</label>
 				<input
@@ -54,16 +58,18 @@ export default function Login() {
 					type="password"
 					autoFocus
 					autoComplete="current-password"
-					className="mt-1 w-full rounded-md border border-neutral-200 px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none"
+					className={`${inputClass} mt-1`}
 					{...register("password")}
 				/>
 				{errors.password && (
-					<p className="mt-2 text-xs text-rose-600">{errors.password.message}</p>
+					<p className="mt-2 text-xs text-rose-600 dark:text-rose-400">
+						{errors.password.message}
+					</p>
 				)}
 				<button
 					type="submit"
 					disabled={isSubmitting}
-					className="mt-4 w-full rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700 disabled:opacity-50"
+					className={`${primaryButtonClass} mt-4 w-full px-4 py-2`}
 				>
 					{isSubmitting ? "Logging in…" : "Log in"}
 				</button>

@@ -51,11 +51,17 @@ export default function Post({ loaderData }: Route.ComponentProps) {
 	return (
 		<main>
 			<nav className="text-sm text-neutral-400">
-				<Link to="/" className="text-neutral-500 hover:text-neutral-900">
+				<Link
+					to="/"
+					className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+				>
 					{settings.displayName || "Home"}
 				</Link>
 				<span className="mx-2">/</span>
-				<Link to="/writing" className="text-neutral-500 hover:text-neutral-900">
+				<Link
+					to="/writing"
+					className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+				>
 					Writing
 				</Link>
 			</nav>
@@ -72,15 +78,15 @@ export default function Post({ loaderData }: Route.ComponentProps) {
 			</article>
 
 			{readNext.length > 0 && (
-				<aside className="mt-20 border-t border-neutral-100 pt-8">
+				<aside className="mt-20 border-t border-neutral-100 pt-8 dark:border-neutral-800">
 					<span aria-hidden="true" className="block h-0.5 w-4 bg-orange-500" />
-					<h2 className="mt-4 text-sm text-neutral-400">Read next</h2>
+					<h2 className="mt-4 text-sm text-neutral-400 dark:text-neutral-500">Read next</h2>
 					<ul className="mt-4 space-y-3.5">
 						{readNext.map((next) => (
 							<li key={next.id}>
 								<Link
 									to={`/writing/${next.slug}`}
-									className="text-[15px] font-medium text-neutral-900 hover:text-neutral-500"
+									className="text-[15px] font-medium text-neutral-900 hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
 								>
 									{next.title}
 								</Link>

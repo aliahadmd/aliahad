@@ -23,6 +23,7 @@ import {
 	UndoRedo,
 } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
+import { useTheme } from "~/lib/theme";
 
 async function uploadImage(image: File): Promise<string> {
 	const formData = new FormData();
@@ -43,12 +44,15 @@ export default function MarkdownEditorImpl({
 	markdown: string;
 	onChange: (value: string) => void;
 }) {
+	// MDXEditor ships its own dark styles behind the .dark-theme class
+	const { resolvedTheme } = useTheme();
 	return (
 		<MDXEditor
 			markdown={markdown}
 			onChange={onChange}
 			onError={(payload) => console.warn("MDXEditor:", payload)}
-			contentEditableClassName="prose prose-neutral max-w-none min-h-72 focus:outline-none"
+			className={resolvedTheme === "dark" ? "dark-theme" : undefined}
+			contentEditableClassName="prose prose-neutral max-w-none min-h-72 focus:outline-none dark:prose-invert"
 			plugins={[
 				headingsPlugin(),
 				listsPlugin(),

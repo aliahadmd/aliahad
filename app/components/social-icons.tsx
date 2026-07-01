@@ -65,7 +65,7 @@ export function SocialLinks({ xUrl, youtubeUrl, githubUrl }: SocialLinksProps) {
 					target="_blank"
 					rel="noreferrer"
 					aria-label={label}
-					className="text-neutral-400 transition-colors hover:text-neutral-600"
+					className="text-neutral-400 transition-colors hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
 				>
 					<Icon className="h-5 w-5" />
 				</a>

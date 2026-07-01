@@ -9,20 +9,23 @@ import {
 	ScrollRestoration,
 } from "react-router";
 import type { Route } from "./+types/root";
+import { ThemeProvider, themeInitScript } from "~/lib/theme";
 import "./app.css";
 
 export function Layout({ children }: { children: ReactNode }) {
 	return (
-		<html lang="en">
+		// suppressHydrationWarning: themeInitScript may add .dark before hydration
+		<html lang="en" suppressHydrationWarning>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+				<script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
 				<Meta />
 				<Links />
 			</head>
-			<body className="bg-white font-sans text-neutral-900 antialiased">
-				{children}
+			<body className="bg-white font-sans text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
+				<ThemeProvider>{children}</ThemeProvider>
 				<ScrollRestoration />
 				<Scripts />
 			</body>
@@ -45,8 +48,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 	return (
 		<main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col items-start justify-center gap-3 px-6">
 			<h1 className="text-2xl font-bold">{heading}</h1>
-			<p className="text-neutral-500">{detail}</p>
-			<Link to="/" className="text-sm font-medium text-neutral-900 underline underline-offset-4">
+			<p className="text-neutral-500 dark:text-neutral-400">{detail}</p>
+			<Link
+				to="/"
+				className="text-sm font-medium text-neutral-900 underline underline-offset-4 dark:text-neutral-100"
+			>
 				Go home
 			</Link>
 		</main>
