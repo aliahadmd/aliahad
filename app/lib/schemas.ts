@@ -1,0 +1,65 @@
+import { z } from "zod";
+
+/**
+ * Shared validation: react-hook-form (zodResolver) on the client and
+ * @hono/zod-validator on the API validate with the same schemas.
+ */
+
+export const loginSchema = z.object({
+	password: z.string().min(1, "Password is required"),
+});
+
+export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Empty string becomes null; anything else must be a valid URL. */
+const optionalUrl = z
+	.union([z.literal(""), z.url("Must be a valid URL")])
+	.transform((value) => (value === "" ? null : value));
+
+/** Empty/whitespace-only string becomes null. */
+const optionalText = (max: number) =>
+	z
+		.string()
+		.trim()
+		.max(max)
+		.transform((value) => (value === "" ? null : value));
+
+export const postInputSchema = z.object({
+	title: z.string().trim().min(1, "Title is required").max(200),
+	slug: z
+		.string()
+		.trim()
+		.min(1, "Slug is required")
+		.max(200)
+		.regex(slugPattern, "Lowercase letters, numbers and hyphens only"),
+	excerpt: optionalText(500),
+	content: z.string(),
+	status: z.enum(["draft", "published"]),
+});
+
+export const projectInputSchema = z.object({
+	name: z.string().trim().min(1, "Name is required").max(100),
+	tagline: z.string().trim().max(200),
+	url: optionalUrl,
+});
+
+export const reorderSchema = z.object({
+	ids: z.array(z.number().int()).min(1),
+});
+
+export const settingsInputSchema = z.object({
+	displayName: z.string().trim().max(100),
+	bio: z.string().trim().max(1000),
+	avatarKey: z.string().nullable(),
+	xUrl: optionalUrl,
+	youtubeUrl: optionalUrl,
+	githubUrl: optionalUrl,
+});
+
+export type LoginValues = z.infer<typeof loginSchema>;
+export type PostFormValues = z.input<typeof postInputSchema>;
+export type PostInput = z.output<typeof postInputSchema>;
+export type ProjectFormValues = z.input<typeof projectInputSchema>;
+export type ProjectInput = z.output<typeof projectInputSchema>;
+export type SettingsFormValues = z.input<typeof settingsInputSchema>;
+export type SettingsInput = z.output<typeof settingsInputSchema>;

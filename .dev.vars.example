@@ -1,0 +1,2 @@
+ADMIN_PASSWORD=change-me
+SESSION_SECRET=generate-with-openssl-rand-base64-32

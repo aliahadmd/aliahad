@@ -1,9 +1,30 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-
+import { reactRouter } from "@react-router/dev/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
+import { defineConfig } from "vite";
 
-// https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), cloudflare()],
-})
+	resolve: {
+		tsconfigPaths: true,
+	},
+	// Pre-bundle client-only deps so Vite doesn't re-optimize mid-session
+	// (a late optimization pass can briefly load two React copies in dev).
+	optimizeDeps: {
+		include: [
+			"react",
+			"react-dom",
+			"react-hook-form",
+			"@hookform/resolvers/zod",
+			"zod",
+			"@mdxeditor/editor",
+			"react-markdown",
+			"remark-gfm",
+			"rehype-raw",
+		],
+	},
+	plugins: [
+		cloudflare({ viteEnvironment: { name: "ssr" } }),
+		tailwindcss(),
+		reactRouter(),
+	],
+});

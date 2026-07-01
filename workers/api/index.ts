@@ -1,0 +1,27 @@
+import { Hono } from "hono";
+import { adminPostRoutes } from "./admin-posts";
+import { adminProjectRoutes } from "./admin-projects";
+import { adminSettingsRoutes } from "./admin-settings";
+import { authRoutes } from "./auth";
+import { imageRoutes } from "./images";
+import { likeRoutes } from "./likes";
+import { requireAdmin } from "./middleware";
+
+export const api = new Hono<{ Bindings: Env }>();
+
+api.use("/admin/*", requireAdmin);
+
+api.route("/auth", authRoutes);
+api.route("/posts", likeRoutes);
+api.route("/admin/posts", adminPostRoutes);
+api.route("/admin/projects", adminProjectRoutes);
+api.route("/admin/settings", adminSettingsRoutes);
+api.route("/admin/images", imageRoutes);
+
+api.onError((err, c) => {
+	console.error("API error:", err);
+	return c.json({ error: "Internal error" }, 500);
+});
+
+// Unmatched /api/* must return JSON, never fall through to HTML
+api.all("*", (c) => c.json({ error: "Not found" }, 404));

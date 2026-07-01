@@ -1,0 +1,54 @@
+import type { ReactNode } from "react";
+import {
+	isRouteErrorResponse,
+	Link,
+	Links,
+	Meta,
+	Outlet,
+	Scripts,
+	ScrollRestoration,
+} from "react-router";
+import type { Route } from "./+types/root";
+import "./app.css";
+
+export function Layout({ children }: { children: ReactNode }) {
+	return (
+		<html lang="en">
+			<head>
+				<meta charSet="utf-8" />
+				<meta name="viewport" content="width=device-width, initial-scale=1" />
+				<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+				<Meta />
+				<Links />
+			</head>
+			<body className="bg-white font-sans text-neutral-900 antialiased">
+				{children}
+				<ScrollRestoration />
+				<Scripts />
+			</body>
+		</html>
+	);
+}
+
+export default function App() {
+	return <Outlet />;
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+	let heading = "Something went wrong";
+	let detail = "An unexpected error occurred.";
+	if (isRouteErrorResponse(error)) {
+		heading = String(error.status);
+		detail =
+			error.status === 404 ? "This page doesn't exist." : error.statusText || detail;
+	}
+	return (
+		<main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col items-start justify-center gap-3 px-6">
+			<h1 className="text-2xl font-bold">{heading}</h1>
+			<p className="text-neutral-500">{detail}</p>
+			<Link to="/" className="text-sm font-medium text-neutral-900 underline underline-offset-4">
+				Go home
+			</Link>
+		</main>
+	);
+}

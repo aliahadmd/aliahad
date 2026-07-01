@@ -4,5 +4,19 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["app/routes/**", "app/root.tsx", "app/entry.server.tsx"],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "build",
+    ".react-router",
+    "drizzle",
+    "worker-configuration.d.ts"
+  ]
 }
