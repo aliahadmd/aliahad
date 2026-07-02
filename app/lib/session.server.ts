@@ -83,7 +83,9 @@ function getCookie(header: string | null, name: string): string | null {
 
 export async function isAuthenticated(request: Request, env: Env): Promise<boolean> {
 	const token = getCookie(request.headers.get("Cookie"), COOKIE_NAME);
-	if (!token) return false;
+	// Refuse to verify against a missing secret (String(undefined) would
+	// otherwise become a well-known HMAC key).
+	if (!token || !env.SESSION_SECRET) return false;
 	return verifySessionToken(token, env.SESSION_SECRET);
 }
 

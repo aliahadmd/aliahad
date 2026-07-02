@@ -7,7 +7,7 @@ import { listProjects } from "~/lib/data/projects.server";
 import { getSettings } from "~/lib/data/settings.server";
 import { getDb } from "~/lib/db.server";
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
 	const [settings, posts, projects] = await Promise.all([
@@ -15,19 +15,26 @@ export async function loader({ context }: Route.LoaderArgs) {
 		listRecentPublishedPosts(db, 5),
 		listProjects(db),
 	]);
-	return { settings, posts, projects };
+	return { settings, posts, projects, origin: new URL(request.url).origin };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
 	const name = loaderData?.settings.displayName || "Home";
 	const bio = loaderData?.settings.bio ?? "";
-	return [
+	const tags = [
 		{ title: name },
 		{ name: "description", content: bio },
 		{ property: "og:title", content: name },
 		{ property: "og:description", content: bio },
 		{ property: "og:type", content: "website" },
 	];
+	if (loaderData?.settings.avatarKey) {
+		tags.push({
+			property: "og:image",
+			content: `${loaderData.origin}/images/${loaderData.settings.avatarKey}`,
+		});
+	}
+	return tags;
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {

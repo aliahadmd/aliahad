@@ -8,7 +8,7 @@ import { getSettings } from "~/lib/data/settings.server";
 import { getDb } from "~/lib/db.server";
 import type { AboutEntry, AboutSection } from "../../../database/schema";
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
 	const [settings, entries, projects] = await Promise.all([
@@ -16,19 +16,31 @@ export async function loader({ context }: Route.LoaderArgs) {
 		listAboutEntries(db),
 		listProjects(db),
 	]);
-	return { settings, groups: groupAboutEntries(entries), projects };
+	return {
+		settings,
+		groups: groupAboutEntries(entries),
+		projects,
+		origin: new URL(request.url).origin,
+	};
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
 	const name = loaderData?.settings.displayName;
 	const title = name ? `About — ${name}` : "About";
-	return [
+	const tags = [
 		{ title },
 		{ name: "description", content: loaderData?.settings.bio ?? "" },
 		{ property: "og:title", content: title },
 		{ property: "og:description", content: loaderData?.settings.bio ?? "" },
 		{ property: "og:type", content: "profile" },
 	];
+	if (loaderData?.settings.avatarKey) {
+		tags.push({
+			property: "og:image",
+			content: `${loaderData.origin}/images/${loaderData.settings.avatarKey}`,
+		});
+	}
+	return tags;
 }
 
 const SECTION_LABELS: { key: AboutSection; label: string }[] = [

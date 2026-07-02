@@ -7,12 +7,14 @@ import {
 	Outlet,
 	Scripts,
 	ScrollRestoration,
+	useLocation,
 } from "react-router";
 import type { Route } from "./+types/root";
 import { ThemeProvider, themeInitScript } from "~/lib/theme";
 import "./app.css";
 
 export function Layout({ children }: { children: ReactNode }) {
+	const { pathname } = useLocation();
 	return (
 		// suppressHydrationWarning: themeInitScript may add .dark before hydration
 		<html lang="en" suppressHydrationWarning>
@@ -20,6 +22,7 @@ export function Layout({ children }: { children: ReactNode }) {
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+				{pathname.startsWith("/admin") && <meta name="robots" content="noindex" />}
 				<script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
 				<Meta />
 				<Links />
