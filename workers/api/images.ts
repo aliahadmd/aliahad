@@ -13,6 +13,18 @@ const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 
 export const imageRoutes = new Hono<{ Bindings: Env }>();
 
+imageRoutes.get("/", async (c) => {
+	const list = await c.env.IMAGES.list({ limit: 500 });
+	return c.json({
+		images: list.objects.map((object) => ({
+			key: object.key,
+			size: object.size,
+			uploaded: object.uploaded,
+			url: `/images/${object.key}`,
+		})),
+	});
+});
+
 imageRoutes.post("/", async (c) => {
 	const form = await c.req.formData();
 	const file = form.get("image");

@@ -11,18 +11,20 @@ export const loginSchema = z.object({
 
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Empty string becomes null; anything else must be a valid URL. */
+/**
+ * Empty string (or null) becomes null; anything else must be a valid URL.
+ * Accepting null keeps the schema idempotent: react-hook-form's zodResolver
+ * submits already-transformed values, which the API validates again.
+ */
 const optionalUrl = z
-	.union([z.literal(""), z.url("Must be a valid URL")])
-	.transform((value) => (value === "" ? null : value));
+	.union([z.null(), z.literal(""), z.url("Must be a valid URL")])
+	.transform((value) => value || null);
 
-/** Empty/whitespace-only string becomes null. */
+/** Empty/whitespace-only string (or null) becomes null; idempotent as above. */
 const optionalText = (max: number) =>
 	z
-		.string()
-		.trim()
-		.max(max)
-		.transform((value) => (value === "" ? null : value));
+		.union([z.null(), z.string().trim().max(max)])
+		.transform((value) => value || null);
 
 export const postInputSchema = z.object({
 	title: z.string().trim().min(1, "Title is required").max(200),
