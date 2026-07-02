@@ -2,7 +2,14 @@ import { lazy, Suspense, useSyncExternalStore } from "react";
 
 // .client.tsx modules are excluded from the server bundle, and the lazy
 // factory never runs during SSR because rendering is gated on hydration.
-const Editor = lazy(() => import("./markdown-editor.client"));
+const Editor = lazy(async () => {
+	// @lexical/code (via MDXEditor) bundles Prism language components that
+	// reference the bare `Prism` global, and the production bundler can run
+	// them before Prism core. Loading prismjs as its own chunk first
+	// guarantees window.Prism exists before the editor chunk evaluates.
+	await import("prismjs");
+	return import("./markdown-editor.client");
+});
 
 const noopSubscribe = () => () => {};
 function useHydrated() {
