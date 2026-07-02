@@ -7,6 +7,7 @@ const DEFAULT_SETTINGS: Settings = {
 	id: 1,
 	displayName: "",
 	bio: "",
+	about: "",
 	avatarKey: null,
 	xUrl: null,
 	youtubeUrl: null,

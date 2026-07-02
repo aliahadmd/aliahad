@@ -39,21 +39,10 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function Writing({ loaderData }: Route.ComponentProps) {
-	const { settings, groups } = loaderData;
+	const { groups } = loaderData;
 	return (
 		<main>
-			<nav className="text-sm text-neutral-400">
-				<Link
-					to="/"
-					className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-				>
-					{settings.displayName || "Home"}
-				</Link>
-				<span className="mx-2">/</span>
-				<span>Writing</span>
-			</nav>
-
-			<h1 className="mt-10 text-3xl font-bold tracking-tight">Writing</h1>
+			<h1 className="text-3xl font-bold tracking-tight">Writing</h1>
 
 			{groups.length === 0 && <p className="mt-10 text-neutral-400">Nothing here yet.</p>}
 

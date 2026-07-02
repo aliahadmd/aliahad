@@ -3,6 +3,7 @@ import { index, layout, prefix, route, type RouteConfig } from "@react-router/de
 export default [
 	layout("routes/public/layout.tsx", [
 		index("routes/public/home.tsx"),
+		route("about", "routes/public/about.tsx"),
 		route("writing", "routes/public/writing.tsx"),
 		route("writing/:slug", "routes/public/post.tsx"),
 	]),
@@ -13,6 +14,7 @@ export default [
 			route("posts/new", "routes/admin/post-new.tsx"),
 			route("posts/:id/edit", "routes/admin/post-edit.tsx"),
 			route("projects", "routes/admin/projects.tsx"),
+			route("about", "routes/admin/about.tsx"),
 			route("settings", "routes/admin/settings.tsx"),
 		]),
 	]),

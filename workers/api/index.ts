@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { adminAboutRoutes } from "./admin-about";
 import { adminPostRoutes } from "./admin-posts";
 import { adminProjectRoutes } from "./admin-projects";
 import { adminSettingsRoutes } from "./admin-settings";
@@ -16,6 +17,7 @@ api.route("/posts", likeRoutes);
 api.route("/admin/posts", adminPostRoutes);
 api.route("/admin/projects", adminProjectRoutes);
 api.route("/admin/settings", adminSettingsRoutes);
+api.route("/admin/about", adminAboutRoutes);
 api.route("/admin/images", imageRoutes);
 
 api.onError((err, c) => {

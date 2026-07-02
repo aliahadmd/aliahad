@@ -41,6 +41,9 @@ export default function AdminLayout() {
 					<NavLink to="/admin/projects" className={navLinkClass}>
 						Projects
 					</NavLink>
+					<NavLink to="/admin/about" className={navLinkClass}>
+						About
+					</NavLink>
 					<NavLink to="/admin/settings" className={navLinkClass}>
 						Settings
 					</NavLink>

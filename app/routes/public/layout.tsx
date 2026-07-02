@@ -1,13 +1,25 @@
 import { Outlet } from "react-router";
-import { ThemeToggle } from "~/components/theme-toggle";
+import type { Route } from "./+types/layout";
+import { SiteHeader } from "~/components/site-header";
+import { cloudflareContext } from "~/lib/context.server";
+import { listProjects } from "~/lib/data/projects.server";
+import { getSettings } from "~/lib/data/settings.server";
+import { getDb } from "~/lib/db.server";
 
-export default function PublicLayout() {
+export async function loader({ context }: Route.LoaderArgs) {
+	const { env } = context.get(cloudflareContext);
+	const db = getDb(env);
+	const [settings, projects] = await Promise.all([getSettings(db), listProjects(db)]);
+	return { settings, projects };
+}
+
+export default function PublicLayout({ loaderData }: Route.ComponentProps) {
 	return (
-		<div className="mx-auto w-full max-w-2xl px-6 py-16 md:py-24">
-			<div className="fixed right-4 top-4 md:right-6 md:top-6">
-				<ThemeToggle />
+		<div className="min-h-screen">
+			<SiteHeader settings={loaderData.settings} projects={loaderData.projects} />
+			<div className="mx-auto w-full max-w-2xl px-6 pb-20 pt-10 md:pt-16">
+				<Outlet />
 			</div>
-			<Outlet />
 		</div>
 	);
 }

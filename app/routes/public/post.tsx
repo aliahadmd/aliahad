@@ -46,27 +46,11 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function Post({ loaderData }: Route.ComponentProps) {
-	const { settings, post, readNext } = loaderData;
+	const { post, readNext } = loaderData;
 	const published = post.publishedAt ?? post.createdAt;
 	return (
 		<main>
-			<nav className="text-sm text-neutral-400">
-				<Link
-					to="/"
-					className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-				>
-					{settings.displayName || "Home"}
-				</Link>
-				<span className="mx-2">/</span>
-				<Link
-					to="/writing"
-					className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-				>
-					Writing
-				</Link>
-			</nav>
-
-			<article className="mt-12">
+			<article>
 				<p className="text-sm text-neutral-400">{formatDate(published)}</p>
 				<h1 className="mt-2 text-2xl font-bold tracking-tight md:text-[28px]">{post.title}</h1>
 				<div className="mt-4">

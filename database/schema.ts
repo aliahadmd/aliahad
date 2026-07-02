@@ -33,12 +33,30 @@ export const settings = sqliteTable("settings", {
 	id: integer("id").primaryKey(),
 	displayName: text("display_name").notNull().default(""),
 	bio: text("bio").notNull().default(""),
+	// long-form "about me" markdown rendered on /about
+	about: text("about").notNull().default(""),
 	avatarKey: text("avatar_key"),
 	xUrl: text("x_url"),
 	youtubeUrl: text("youtube_url"),
 	githubUrl: text("github_url"),
 });
 
+export const ABOUT_SECTIONS = ["work", "education", "skills", "awards", "languages"] as const;
+export type AboutSection = (typeof ABOUT_SECTIONS)[number];
+
+export const aboutEntries = sqliteTable("about_entries", {
+	id: integer("id").primaryKey({ autoIncrement: true }),
+	section: text("section", { enum: ABOUT_SECTIONS }).notNull(),
+	title: text("title").notNull(),
+	subtitle: text("subtitle").notNull().default(""),
+	// external link for the title (e.g. company or institution site)
+	url: text("url"),
+	// free-text date range shown right-aligned, e.g. "Nov 2022 – Jul 2025"
+	period: text("period"),
+	sortOrder: integer("sort_order").notNull().default(0),
+});
+
 export type Post = typeof posts.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
+export type AboutEntry = typeof aboutEntries.$inferSelect;

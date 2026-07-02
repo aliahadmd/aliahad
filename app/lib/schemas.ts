@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ABOUT_SECTIONS } from "../../database/schema";
 
 /**
  * Shared validation: react-hook-form (zodResolver) on the client and
@@ -58,7 +59,22 @@ export const settingsInputSchema = z.object({
 	githubUrl: optionalUrl,
 });
 
+export const aboutTextSchema = z.object({
+	about: z.string(),
+});
+
+export const aboutEntryInputSchema = z.object({
+	section: z.enum(ABOUT_SECTIONS),
+	title: z.string().trim().min(1, "Title is required").max(200),
+	subtitle: z.string().trim().max(500),
+	url: optionalUrl,
+	period: optionalText(100),
+});
+
 export type LoginValues = z.infer<typeof loginSchema>;
+export type AboutTextInput = z.infer<typeof aboutTextSchema>;
+export type AboutEntryFormValues = z.input<typeof aboutEntryInputSchema>;
+export type AboutEntryInput = z.output<typeof aboutEntryInputSchema>;
 export type PostFormValues = z.input<typeof postInputSchema>;
 export type PostInput = z.output<typeof postInputSchema>;
 export type ProjectFormValues = z.input<typeof projectInputSchema>;
