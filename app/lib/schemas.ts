@@ -27,6 +27,11 @@ const optionalText = (max: number) =>
 		.union([z.null(), z.string().trim().max(max)])
 		.transform((value) => value || null);
 
+/** Empty string (or null) becomes null; anything else must be a valid email. */
+const optionalEmail = z
+	.union([z.null(), z.literal(""), z.email("Must be a valid email address")])
+	.transform((value) => value || null);
+
 export const postInputSchema = z.object({
 	title: z.string().trim().min(1, "Title is required").max(200),
 	slug: z
@@ -57,6 +62,7 @@ export const settingsInputSchema = z.object({
 	xUrl: optionalUrl,
 	youtubeUrl: optionalUrl,
 	githubUrl: optionalUrl,
+	email: optionalEmail,
 });
 
 export const aboutTextSchema = z.object({

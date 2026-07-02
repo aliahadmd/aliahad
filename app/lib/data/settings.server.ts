@@ -12,6 +12,7 @@ const DEFAULT_SETTINGS: Settings = {
 	xUrl: null,
 	youtubeUrl: null,
 	githubUrl: null,
+	email: null,
 };
 
 export async function getSettings(db: Db): Promise<Settings> {

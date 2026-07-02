@@ -65,6 +65,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 			xUrl: settings.xUrl ?? "",
 			youtubeUrl: settings.youtubeUrl ?? "",
 			githubUrl: settings.githubUrl ?? "",
+			email: settings.email ?? "",
 		},
 	});
 
@@ -111,7 +112,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 		<main>
 			<h1 className="text-lg font-bold">Settings</h1>
 
-			<form onSubmit={submit} className="mt-6 flex max-w-lg flex-col gap-5">
+			<form onSubmit={submit} noValidate className="mt-6 flex max-w-lg flex-col gap-5">
 				{errors.root && (
 					<p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-950 dark:text-rose-400">
 						{errors.root.message}
@@ -186,6 +187,15 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 						placeholder="https://github.com/you"
 						className={`${inputClass} mt-1`}
 						{...register("githubUrl")}
+					/>
+				</Field>
+
+				<Field label="Email" error={errors.email?.message}>
+					<input
+						type="email"
+						placeholder="you@example.com"
+						className={`${inputClass} mt-1`}
+						{...register("email")}
 					/>
 				</Field>
 

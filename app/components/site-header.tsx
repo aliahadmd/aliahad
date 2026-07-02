@@ -182,6 +182,7 @@ export function SiteHeader({
 							xUrl={settings.xUrl}
 							youtubeUrl={settings.youtubeUrl}
 							githubUrl={settings.githubUrl}
+							email={settings.email}
 						/>
 					</div>
 				</div>

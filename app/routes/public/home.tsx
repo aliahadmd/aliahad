@@ -61,6 +61,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 					xUrl={settings.xUrl}
 					youtubeUrl={settings.youtubeUrl}
 					githubUrl={settings.githubUrl}
+					email={settings.email}
 				/>
 			</div>
 

@@ -24,6 +24,24 @@ export function GitHubIcon({ className }: IconProps) {
 	);
 }
 
+export function MailIcon({ className }: IconProps) {
+	return (
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className={className}
+			aria-hidden="true"
+		>
+			<rect x="2" y="4" width="20" height="16" rx="2" />
+			<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+		</svg>
+	);
+}
+
 export function ArrowUpRightIcon({ className }: IconProps) {
 	return (
 		<svg
@@ -45,31 +63,37 @@ type SocialLinksProps = {
 	xUrl: string | null;
 	youtubeUrl: string | null;
 	githubUrl: string | null;
+	email: string | null;
 };
 
-export function SocialLinks({ xUrl, youtubeUrl, githubUrl }: SocialLinksProps) {
+export function SocialLinks({ xUrl, youtubeUrl, githubUrl, email }: SocialLinksProps) {
 	const links = [
 		{ href: xUrl, label: "X", Icon: XIcon },
 		{ href: youtubeUrl, label: "YouTube", Icon: YouTubeIcon },
 		{ href: githubUrl, label: "GitHub", Icon: GitHubIcon },
+		{ href: email ? `mailto:${email}` : null, label: "Email", Icon: MailIcon },
 	].filter((link): link is typeof link & { href: string } => Boolean(link.href));
 
 	if (links.length === 0) return null;
 
 	return (
 		<div className="flex items-center gap-5">
-			{links.map(({ href, label, Icon }) => (
-				<a
-					key={label}
-					href={href}
-					target="_blank"
-					rel="noreferrer"
-					aria-label={label}
-					className="text-neutral-400 transition-colors hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
-				>
-					<Icon className="h-5 w-5" />
-				</a>
-			))}
+			{links.map(({ href, label, Icon }) => {
+				// mailto opens the mail client; a new tab would just be blank
+				const external = !href.startsWith("mailto:");
+				return (
+					<a
+						key={label}
+						href={href}
+						target={external ? "_blank" : undefined}
+						rel={external ? "noreferrer" : undefined}
+						aria-label={label}
+						className="text-neutral-400 transition-colors hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
+					>
+						<Icon className="h-5 w-5" />
+					</a>
+				);
+			})}
 		</div>
 	);
 }

@@ -39,6 +39,7 @@ export const settings = sqliteTable("settings", {
 	xUrl: text("x_url"),
 	youtubeUrl: text("youtube_url"),
 	githubUrl: text("github_url"),
+	email: text("email"),
 });
 
 export const ABOUT_SECTIONS = ["work", "education", "skills", "awards", "languages"] as const;
