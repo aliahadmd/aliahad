@@ -12,6 +12,8 @@ const DEFAULT_SETTINGS: Settings = {
 	xUrl: null,
 	youtubeUrl: null,
 	githubUrl: null,
+	whatsappUrl: null,
+	facebookUrl: null,
 	email: null,
 };
 

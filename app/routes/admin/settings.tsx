@@ -65,6 +65,8 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 			xUrl: settings.xUrl ?? "",
 			youtubeUrl: settings.youtubeUrl ?? "",
 			githubUrl: settings.githubUrl ?? "",
+			whatsappUrl: settings.whatsappUrl ?? "",
+			facebookUrl: settings.facebookUrl ?? "",
 			email: settings.email ?? "",
 		},
 	});
@@ -187,6 +189,24 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 						placeholder="https://github.com/you"
 						className={`${inputClass} mt-1`}
 						{...register("githubUrl")}
+					/>
+				</Field>
+
+				<Field label="WhatsApp URL" error={errors.whatsappUrl?.message}>
+					<input
+						type="text"
+						placeholder="https://wa.me/8801234567890"
+						className={`${inputClass} mt-1`}
+						{...register("whatsappUrl")}
+					/>
+				</Field>
+
+				<Field label="Facebook URL" error={errors.facebookUrl?.message}>
+					<input
+						type="text"
+						placeholder="https://facebook.com/you"
+						className={`${inputClass} mt-1`}
+						{...register("facebookUrl")}
 					/>
 				</Field>
 

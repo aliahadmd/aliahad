@@ -36,6 +36,13 @@
       "when": 1782981776360,
       "tag": "0004_settings-email",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1782982432344,
+      "tag": "0005_settings-socials",
+      "breakpoints": true
     }
   ]
 }

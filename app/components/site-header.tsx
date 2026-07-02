@@ -182,6 +182,8 @@ export function SiteHeader({
 							xUrl={settings.xUrl}
 							youtubeUrl={settings.youtubeUrl}
 							githubUrl={settings.githubUrl}
+							whatsappUrl={settings.whatsappUrl}
+							facebookUrl={settings.facebookUrl}
 							email={settings.email}
 						/>
 					</div>

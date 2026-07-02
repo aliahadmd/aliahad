@@ -20,6 +20,9 @@ export default defineConfig({
 			"react-markdown",
 			"remark-gfm",
 			"rehype-raw",
+			"remark-math",
+			"rehype-katex",
+			"mermaid",
 		],
 	},
 	plugins: [

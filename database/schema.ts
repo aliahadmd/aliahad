@@ -39,6 +39,8 @@ export const settings = sqliteTable("settings", {
 	xUrl: text("x_url"),
 	youtubeUrl: text("youtube_url"),
 	githubUrl: text("github_url"),
+	whatsappUrl: text("whatsapp_url"),
+	facebookUrl: text("facebook_url"),
 	email: text("email"),
 });
 

@@ -74,6 +74,8 @@ export default function MarkdownEditorImpl({
 						json: "JSON",
 						sql: "SQL",
 						python: "Python",
+						mermaid: "Mermaid diagram",
+						latex: "LaTeX",
 					},
 				}),
 				diffSourcePlugin({ viewMode: "rich-text" }),

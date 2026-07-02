@@ -62,6 +62,8 @@ export const settingsInputSchema = z.object({
 	xUrl: optionalUrl,
 	youtubeUrl: optionalUrl,
 	githubUrl: optionalUrl,
+	whatsappUrl: optionalUrl,
+	facebookUrl: optionalUrl,
 	email: optionalEmail,
 });
 
