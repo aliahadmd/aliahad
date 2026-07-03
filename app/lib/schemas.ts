@@ -6,8 +6,27 @@ import { ABOUT_SECTIONS } from "../../database/schema";
  * @hono/zod-validator on the API validate with the same schemas.
  */
 
-export const loginSchema = z.object({
-	password: z.string().min(1, "Password is required"),
+const emailAddress = z
+	.string()
+	.trim()
+	.min(1, "Email is required")
+	.max(254)
+	.refine((value) => z.email().safeParse(value).success, "Must be a valid email address")
+	.transform((value) => value.toLowerCase());
+
+export const requestCodeSchema = z.object({
+	email: emailAddress,
+});
+
+export const otpCodeSchema = z.object({
+	code: z
+		.string()
+		.trim()
+		.regex(/^\d{6}$/, "Enter the 6-digit code"),
+});
+
+export const verifyCodeSchema = requestCodeSchema.extend({
+	code: otpCodeSchema.shape.code,
 });
 
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -79,7 +98,9 @@ export const aboutEntryInputSchema = z.object({
 	period: optionalText(100),
 });
 
-export type LoginValues = z.infer<typeof loginSchema>;
+export type RequestCodeValues = z.infer<typeof requestCodeSchema>;
+export type OtpCodeValues = z.infer<typeof otpCodeSchema>;
+export type VerifyCodeValues = z.infer<typeof verifyCodeSchema>;
 export type AboutTextInput = z.infer<typeof aboutTextSchema>;
 export type AboutEntryFormValues = z.input<typeof aboutEntryInputSchema>;
 export type AboutEntryInput = z.output<typeof aboutEntryInputSchema>;

@@ -12,6 +12,20 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
+	"vars": {
+		"ADMIN_EMAIL": "ali@aliahad.com",
+		"AUTH_EMAIL_FROM": "noreply@noreply.aliahad.com"
+	},
+	"routes": [
+		{
+			"pattern": "aliahad.com",
+			"custom_domain": true
+		},
+		{
+			"pattern": "www.aliahad.com",
+			"custom_domain": true
+		}
+	],
 	"d1_databases": [
 		{
 			"binding": "DB",
@@ -22,8 +36,15 @@
 	],
 	"r2_buckets": [
 		{
-			"binding": "IMAGES",
-			"bucket_name": "aliahaddotcom-images"
+			"binding": "STORAGE",
+			"bucket_name": "aliahaddotcom-storage"
+		}
+	],
+	"send_email": [
+		{
+			"name": "EMAIL",
+			"allowed_destination_addresses": ["ali@aliahad.com"],
+			"allowed_sender_addresses": ["noreply@noreply.aliahad.com"]
 		}
 	]
 }

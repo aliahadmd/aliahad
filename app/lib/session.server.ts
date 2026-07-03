@@ -1,15 +1,27 @@
 /**
- * Stateless single-admin session: `session=<expiryMs>.<base64url HMAC-SHA256(secret, expiryMs)>`.
- * Shared by the Hono API middleware and React Router route middleware, so it
- * only depends on Web Crypto and the raw Request.
+ * Stateless single-admin session:
+ * `session=v2.<base64url payload>.<base64url HMAC-SHA256(secret, payload)>`.
+ * The payload carries the authenticated email and expiry, while one-time login
+ * codes are stored separately in D1 as HMAC hashes.
  */
 
 const COOKIE_NAME = "session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
-function base64urlEncode(buffer: ArrayBuffer): string {
+type SessionPayload = {
+	v: 2;
+	email: string;
+	exp: number;
+};
+
+export function normalizeEmail(email: string): string {
+	return email.trim().toLowerCase();
+}
+
+function base64urlEncode(buffer: ArrayBuffer | Uint8Array): string {
+	const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
 	let binary = "";
-	for (const byte of new Uint8Array(buffer)) {
+	for (const byte of bytes) {
 		binary += String.fromCharCode(byte);
 	}
 	return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
@@ -17,7 +29,9 @@ function base64urlEncode(buffer: ArrayBuffer): string {
 
 function base64urlDecode(value: string): Uint8Array | null {
 	try {
-		const raw = atob(value.replaceAll("-", "+").replaceAll("_", "/"));
+		const base64 = value.replaceAll("-", "+").replaceAll("_", "/");
+		const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+		const raw = atob(padded);
 		const bytes = new Uint8Array(raw.length);
 		for (let i = 0; i < raw.length; i++) {
 			bytes[i] = raw.charCodeAt(i);
@@ -38,24 +52,82 @@ function hmacKey(secret: string, usages: KeyUsage[]) {
 	);
 }
 
-export async function createSessionToken(secret: string): Promise<string> {
-	const expiresAt = String(Date.now() + SESSION_TTL_SECONDS * 1000);
+async function signHmac(secret: string, message: string): Promise<string> {
 	const key = await hmacKey(secret, ["sign"]);
-	const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(expiresAt));
-	return `${expiresAt}.${base64urlEncode(signature)}`;
+	const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+	return base64urlEncode(signature);
 }
 
-export async function verifySessionToken(token: string, secret: string): Promise<boolean> {
-	const dot = token.indexOf(".");
-	if (dot === -1) return false;
-	const expiresAt = token.slice(0, dot);
-	if (!/^\d+$/.test(expiresAt)) return false;
-	const signature = base64urlDecode(token.slice(dot + 1));
+async function verifyHmac(
+	secret: string,
+	message: string,
+	signatureValue: string,
+): Promise<boolean> {
+	const signature = base64urlDecode(signatureValue);
 	if (!signature) return false;
 	const key = await hmacKey(secret, ["verify"]);
-	// crypto.subtle.verify is constant-time by construction
-	const valid = await crypto.subtle.verify("HMAC", key, signature as BufferSource, new TextEncoder().encode(expiresAt));
-	return valid && Number(expiresAt) > Date.now();
+	return crypto.subtle.verify(
+		"HMAC",
+		key,
+		signature as BufferSource,
+		new TextEncoder().encode(message),
+	);
+}
+
+export async function hashAuthCode(
+	secret: string,
+	email: string,
+	code: string,
+): Promise<string> {
+	return signHmac(secret, `auth-code:${normalizeEmail(email)}:${code}`);
+}
+
+export async function verifyAuthCode(
+	secret: string,
+	email: string,
+	code: string,
+	codeHash: string,
+): Promise<boolean> {
+	return verifyHmac(secret, `auth-code:${normalizeEmail(email)}:${code}`, codeHash);
+}
+
+export async function createSessionToken(secret: string, email: string): Promise<string> {
+	const payload: SessionPayload = {
+		v: 2,
+		email: normalizeEmail(email),
+		exp: Date.now() + SESSION_TTL_SECONDS * 1000,
+	};
+	const payloadValue = base64urlEncode(new TextEncoder().encode(JSON.stringify(payload)));
+	const signature = await signHmac(secret, payloadValue);
+	return `v2.${payloadValue}.${signature}`;
+}
+
+export async function verifySessionToken(
+	token: string,
+	secret: string,
+	adminEmail: string,
+): Promise<boolean> {
+	const [version, payloadValue, signature] = token.split(".");
+	if (version !== "v2" || !payloadValue || !signature) return false;
+	if (!(await verifyHmac(secret, payloadValue, signature))) return false;
+
+	const payloadBytes = base64urlDecode(payloadValue);
+	if (!payloadBytes) return false;
+	let payload: SessionPayload;
+	try {
+		payload = JSON.parse(new TextDecoder().decode(payloadBytes)) as SessionPayload;
+	} catch {
+		return false;
+	}
+
+	return (
+		payload.v === 2 &&
+		typeof payload.email === "string" &&
+		payload.email === normalizeEmail(adminEmail) &&
+		typeof payload.exp === "number" &&
+		Number.isFinite(payload.exp) &&
+		payload.exp > Date.now()
+	);
 }
 
 function cookieAttributes(requestUrl: string, maxAge: number): string {
@@ -83,31 +155,6 @@ function getCookie(header: string | null, name: string): string | null {
 
 export async function isAuthenticated(request: Request, env: Env): Promise<boolean> {
 	const token = getCookie(request.headers.get("Cookie"), COOKIE_NAME);
-	// Refuse to verify against a missing secret (String(undefined) would
-	// otherwise become a well-known HMAC key).
-	if (!token || !env.SESSION_SECRET) return false;
-	return verifySessionToken(token, env.SESSION_SECRET);
-}
-
-export async function checkPassword(candidate: string, actual: string): Promise<boolean> {
-	const encoder = new TextEncoder();
-	// Hash both sides to equal-length buffers, then compare in constant time.
-	const [a, b] = await Promise.all([
-		crypto.subtle.digest("SHA-256", encoder.encode(candidate)),
-		crypto.subtle.digest("SHA-256", encoder.encode(actual)),
-	]);
-	const subtle = crypto.subtle as SubtleCrypto & {
-		timingSafeEqual?: (x: ArrayBuffer, y: ArrayBuffer) => boolean;
-	};
-	if (typeof subtle.timingSafeEqual === "function") {
-		return subtle.timingSafeEqual(a, b);
-	}
-	// Constant-time fallback for environments without the Workers extension
-	const bytesA = new Uint8Array(a);
-	const bytesB = new Uint8Array(b);
-	let diff = 0;
-	for (let i = 0; i < bytesA.length; i++) {
-		diff |= bytesA[i] ^ bytesB[i];
-	}
-	return diff === 0;
+	if (!token || !env.SESSION_SECRET || !env.ADMIN_EMAIL) return false;
+	return verifySessionToken(token, env.SESSION_SECRET, env.ADMIN_EMAIL);
 }

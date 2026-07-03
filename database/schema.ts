@@ -44,6 +44,20 @@ export const settings = sqliteTable("settings", {
 	email: text("email"),
 });
 
+export const authChallenges = sqliteTable("auth_challenges", {
+	id: text("id").primaryKey(),
+	email: text("email").notNull(),
+	codeHash: text("code_hash").notNull(),
+	expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+	usedAt: integer("used_at", { mode: "timestamp" }),
+	attempts: integer("attempts").notNull().default(0),
+	requestIp: text("request_ip"),
+	userAgent: text("user_agent"),
+	createdAt: integer("created_at", { mode: "timestamp" })
+		.notNull()
+		.$defaultFn(() => new Date()),
+});
+
 export const ABOUT_SECTIONS = ["work", "education", "skills", "awards", "languages"] as const;
 export type AboutSection = (typeof ABOUT_SECTIONS)[number];
 
@@ -62,4 +76,5 @@ export const aboutEntries = sqliteTable("about_entries", {
 export type Post = typeof posts.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
+export type AuthChallenge = typeof authChallenges.$inferSelect;
 export type AboutEntry = typeof aboutEntries.$inferSelect;

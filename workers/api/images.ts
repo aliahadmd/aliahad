@@ -14,7 +14,7 @@ const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 export const imageRoutes = new Hono<{ Bindings: Env }>();
 
 imageRoutes.get("/", async (c) => {
-	const list = await c.env.IMAGES.list({ limit: 500 });
+	const list = await c.env.STORAGE.list({ limit: 500 });
 	return c.json({
 		images: list.objects.map((object) => ({
 			key: object.key,
@@ -48,7 +48,7 @@ imageRoutes.post("/", async (c) => {
 		.slice(0, 16);
 	const key = `${hash}.${ext}`;
 
-	await c.env.IMAGES.put(key, bytes, { httpMetadata: { contentType: file.type } });
+	await c.env.STORAGE.put(key, bytes, { httpMetadata: { contentType: file.type } });
 	return c.json({ key, url: `/images/${key}` }, 201);
 });
 
@@ -58,7 +58,7 @@ export async function serveImage(c: Context<{ Bindings: Env }>) {
 	if (!key) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const object = await c.env.IMAGES.get(key);
+	const object = await c.env.STORAGE.get(key);
 	if (!object) {
 		return c.json({ error: "Not found" }, 404);
 	}

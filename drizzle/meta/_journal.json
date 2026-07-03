@@ -43,6 +43,13 @@
       "when": 1782982432344,
       "tag": "0005_settings-socials",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1783045153736,
+      "tag": "0006_auth-challenges",
+      "breakpoints": true
     }
   ]
 }
