@@ -11,6 +11,7 @@ import {
 } from "react-router";
 import type { Route } from "./+types/root";
 import { ThemeProvider, themeInitScript } from "~/lib/theme";
+import "@fontsource-variable/inter/index.css";
 import "./app.css";
 
 export function Layout({ children }: { children: ReactNode }) {

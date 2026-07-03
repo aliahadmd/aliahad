@@ -5,9 +5,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+	/* Inter Variable is self-hosted via @fontsource-variable/inter (root.tsx) */
 	--font-sans:
-		ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial,
-		sans-serif;
+		"Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+		"Helvetica Neue", Arial, sans-serif;
 }
 
 /* Native form controls, scrollbars, etc. follow the active theme */

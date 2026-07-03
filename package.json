@@ -16,6 +16,7 @@
 		"db:migrate:remote": "wrangler d1 migrations apply aliahaddotcom-db --remote"
 	},
 	"dependencies": {
+		"@fontsource-variable/inter": "^5.2.8",
 		"@hono/zod-validator": "^0.8.0",
 		"@hookform/resolvers": "^5.4.0",
 		"@mdxeditor/editor": "^4.0.4",
