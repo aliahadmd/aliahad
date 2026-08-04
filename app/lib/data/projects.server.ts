@@ -3,14 +3,25 @@ import { projects, type Project } from "../../../database/schema";
 import type { Db } from "../db.server";
 import type { ProjectInput } from "../schemas";
 
-export async function listProjects(db: Db): Promise<Project[]> {
-	return db.select().from(projects).orderBy(asc(projects.sortOrder), asc(projects.id));
+const projectOrder = [asc(projects.kind), asc(projects.sortOrder), asc(projects.id)] as const;
+
+export async function listPublishedProjects(db: Db): Promise<Project[]> {
+	return db
+		.select()
+		.from(projects)
+		.where(eq(projects.status, "published"))
+		.orderBy(...projectOrder);
+}
+
+export async function listAllProjects(db: Db): Promise<Project[]> {
+	return db.select().from(projects).orderBy(...projectOrder);
 }
 
 export async function createProject(db: Db, input: ProjectInput): Promise<Project> {
 	const [{ maxOrder }] = await db
 		.select({ maxOrder: sql<number>`COALESCE(MAX(${projects.sortOrder}), -1)` })
-		.from(projects);
+		.from(projects)
+		.where(eq(projects.kind, input.kind));
 	const [created] = await db
 		.insert(projects)
 		.values({ ...input, sortOrder: maxOrder + 1 })
@@ -19,7 +30,23 @@ export async function createProject(db: Db, input: ProjectInput): Promise<Projec
 }
 
 export async function updateProject(db: Db, id: number, input: ProjectInput): Promise<Project | null> {
-	const [updated] = await db.update(projects).set(input).where(eq(projects.id, id)).returning();
+	const [existing] = await db.select().from(projects).where(eq(projects.id, id)).limit(1);
+	if (!existing) return null;
+
+	let sortOrder = existing.sortOrder;
+	if (existing.kind !== input.kind) {
+		const [{ maxOrder }] = await db
+			.select({ maxOrder: sql<number>`COALESCE(MAX(${projects.sortOrder}), -1)` })
+			.from(projects)
+			.where(eq(projects.kind, input.kind));
+		sortOrder = maxOrder + 1;
+	}
+
+	const [updated] = await db
+		.update(projects)
+		.set({ ...input, sortOrder })
+		.where(eq(projects.id, id))
+		.returning();
 	return updated ?? null;
 }
 

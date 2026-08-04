@@ -1,9 +1,10 @@
 import type { Route } from "./+types/about";
 import { PostBody } from "~/components/post-body";
+import { ProjectGroups } from "~/components/project-groups";
 import { ArrowUpRightIcon, SocialLinks } from "~/components/social-icons";
 import { cloudflareContext } from "~/lib/context.server";
 import { groupAboutEntries, listAboutEntries } from "~/lib/data/about.server";
-import { listProjects } from "~/lib/data/projects.server";
+import { listPublishedProjects } from "~/lib/data/projects.server";
 import { getSettings } from "~/lib/data/settings.server";
 import { getDb } from "~/lib/db.server";
 import type { AboutEntry, AboutSection } from "../../../database/schema";
@@ -14,7 +15,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 	const [settings, entries, projects] = await Promise.all([
 		getSettings(db),
 		listAboutEntries(db),
-		listProjects(db),
+		listPublishedProjects(db),
 	]);
 	return {
 		settings,
@@ -55,7 +56,9 @@ function EntrySection({ label, entries }: { label: string; entries: AboutEntry[]
 	if (entries.length === 0) return null;
 	return (
 		<section className="mt-16">
-			<h2 className="text-sm text-neutral-400 dark:text-neutral-500">{label}</h2>
+			<h2 className="editorial-label text-sm text-neutral-400 dark:text-neutral-500">
+				{label}
+			</h2>
 			<ul className="mt-5 space-y-3.5">
 				{entries.map((entry) => (
 					<li key={entry.id} className="flex items-baseline justify-between gap-4">
@@ -76,7 +79,9 @@ function EntrySection({ label, entries }: { label: string; entries: AboutEntry[]
 								</span>
 							)}
 							{entry.subtitle && (
-								<span className="ml-2 text-neutral-400">{entry.subtitle}</span>
+								<span className="ml-2 italic text-neutral-400">
+									{entry.subtitle}
+								</span>
 							)}
 						</div>
 						{entry.period && (
@@ -125,38 +130,10 @@ export default function About({ loaderData }: Route.ComponentProps) {
 
 			{projects.length > 0 && (
 				<section className="mt-16">
-					<h2 className="text-sm text-neutral-400 dark:text-neutral-500">Projects</h2>
-					<ul className="mt-5 space-y-3.5">
-						{projects.map((project) => (
-							<li key={project.id} className="text-[15px]">
-								{project.url ? (
-									<a
-										href={project.url}
-										target="_blank"
-										rel="noreferrer"
-										className="group inline-flex flex-wrap items-baseline gap-x-2"
-									>
-										<span className="inline-flex items-center gap-1 font-medium text-neutral-900 group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
-											{project.name}
-											<ArrowUpRightIcon className="h-3 w-3 text-neutral-400" />
-										</span>
-										{project.tagline && (
-											<span className="text-neutral-400">{project.tagline}</span>
-										)}
-									</a>
-								) : (
-									<span className="inline-flex flex-wrap items-baseline gap-x-2">
-										<span className="font-medium text-neutral-900 dark:text-neutral-100">
-											{project.name}
-										</span>
-										{project.tagline && (
-											<span className="text-neutral-400">{project.tagline}</span>
-										)}
-									</span>
-								)}
-							</li>
-						))}
-					</ul>
+					<h2 className="editorial-label text-sm text-neutral-400 dark:text-neutral-500">
+						Projects
+					</h2>
+					<ProjectGroups projects={projects} />
 				</section>
 			)}
 

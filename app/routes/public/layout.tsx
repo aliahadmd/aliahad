@@ -2,14 +2,17 @@ import { Outlet } from "react-router";
 import type { Route } from "./+types/layout";
 import { SiteHeader } from "~/components/site-header";
 import { cloudflareContext } from "~/lib/context.server";
-import { listProjects } from "~/lib/data/projects.server";
+import { listPublishedProjects } from "~/lib/data/projects.server";
 import { getSettings } from "~/lib/data/settings.server";
 import { getDb } from "~/lib/db.server";
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
-	const [settings, projects] = await Promise.all([getSettings(db), listProjects(db)]);
+	const [settings, projects] = await Promise.all([
+		getSettings(db),
+		listPublishedProjects(db),
+	]);
 	return { settings, projects };
 }
 

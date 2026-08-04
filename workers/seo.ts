@@ -1,9 +1,14 @@
 import { Hono } from "hono";
-import { listPublishedPosts } from "../app/lib/data/posts.server";
+import {
+	listPublishedPosts,
+	listRecentPublishedPosts,
+} from "../app/lib/data/posts.server";
+import { getSettings } from "../app/lib/data/settings.server";
 import { getDb } from "../app/lib/db.server";
+import { FEED_POST_LIMIT, renderRssFeed } from "./feed";
 
 /**
- * robots.txt and sitemap.xml, served by the Worker so URLs always match the
+ * robots.txt, sitemap.xml, and feed.xml, served by the Worker so URLs match the
  * requesting origin (workers.dev today, a custom domain later). Cloudflare's
  * managed robots.txt (content signals) is merged with this at the edge.
  */
@@ -40,5 +45,21 @@ seoRoutes.get("/sitemap.xml", async (c) => {
 	return c.body(xml, 200, {
 		"Content-Type": "application/xml; charset=utf-8",
 		"Cache-Control": "public, max-age=3600",
+	});
+});
+
+seoRoutes.get("/feed.xml", async (c) => {
+	const origin = new URL(c.req.url).origin;
+	const db = getDb(c.env);
+	const [settings, posts] = await Promise.all([
+		getSettings(db),
+		listRecentPublishedPosts(db, FEED_POST_LIMIT),
+	]);
+	const xml = renderRssFeed({ origin, posts, settings });
+
+	return c.body(xml, 200, {
+		"Content-Type": "application/rss+xml; charset=utf-8",
+		"Cache-Control": "public, max-age=3600",
+		"X-Content-Type-Options": "nosniff",
 	});
 });

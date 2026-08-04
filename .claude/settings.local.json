@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:remix.run)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:api.github.com)",
+      "WebFetch(domain:registry.npmjs.org)",
+      "WebFetch(domain:mdxeditor.dev)",
+      "Bash(npm view *)",
+      "mcp__plugin_cloudflare_cloudflare-docs__search_cloudflare_documentation",
+      "WebSearch",
+      "WebFetch(domain:developers.cloudflare.com)"
+    ]
+  }
+}

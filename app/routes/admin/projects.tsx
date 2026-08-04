@@ -3,9 +3,14 @@ import { useForm } from "react-hook-form";
 import { useRevalidator } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Route } from "./+types/projects";
-import type { Project } from "../../../database/schema";
+import type {
+	Project,
+	ProjectAction,
+	ProjectKind,
+	ProjectStatus,
+} from "../../../database/schema";
 import { cloudflareContext } from "~/lib/context.server";
-import { listProjects } from "~/lib/data/projects.server";
+import { listAllProjects } from "~/lib/data/projects.server";
 import { getDb } from "~/lib/db.server";
 import {
 	projectInputSchema,
@@ -16,13 +21,49 @@ import { inputClass, primaryButtonClass } from "~/lib/styles";
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
-	const projects = await listProjects(getDb(env));
+	const projects = await listAllProjects(getDb(env));
 	return { projects };
 }
 
 export function meta() {
 	return [{ title: "Projects — Admin" }];
 }
+
+const ACTION_OPTIONS: Record<ProjectKind, { value: ProjectAction; label: string }[]> = {
+	product: [
+		{ value: "buy", label: "Buy" },
+		{ value: "subscribe", label: "Subscribe" },
+		{ value: "download", label: "Download" },
+	],
+	work: [
+		{ value: "view", label: "View" },
+		{ value: "demo", label: "Demo" },
+		{ value: "case-study", label: "Case study" },
+	],
+};
+
+const ACTION_LABELS: Record<ProjectAction, string> = {
+	view: "View",
+	demo: "Demo",
+	"case-study": "Case study",
+	buy: "Buy",
+	subscribe: "Subscribe",
+	download: "Download",
+};
+
+const PROJECT_GROUPS: { kind: ProjectKind; label: string }[] = [
+	{ kind: "product", label: "Products" },
+	{ kind: "work", label: "Selected work" },
+];
+
+const emptyProject: ProjectFormValues = {
+	name: "",
+	tagline: "",
+	url: "",
+	kind: "work",
+	action: "",
+	status: "draft",
+};
 
 function ProjectFields({
 	defaultValues,
@@ -41,10 +82,14 @@ function ProjectFields({
 		register,
 		reset,
 		setError,
+		setValue,
+		watch,
 	} = useForm<ProjectFormValues, unknown, ProjectInput>({
 		resolver: zodResolver(projectInputSchema),
 		defaultValues,
 	});
+	const kind = watch("kind");
+	const kindField = register("kind");
 
 	const submit = handleSubmit(async (input) => {
 		const error = await onSubmit(input);
@@ -52,7 +97,7 @@ function ProjectFields({
 			setError("root", { message: error });
 			return;
 		}
-		reset({ name: "", tagline: "", url: "" });
+		reset(emptyProject);
 	});
 
 	return (
@@ -63,31 +108,117 @@ function ProjectFields({
 			{errors.root && (
 				<p className="mb-3 text-xs text-rose-600 dark:text-rose-400">{errors.root.message}</p>
 			)}
-			<div className="grid gap-3 sm:grid-cols-2">
-				<div>
-					<input type="text" placeholder="Name" className={inputClass} {...register("name")} />
+			<div className="grid gap-4 sm:grid-cols-2">
+				<label>
+					<span className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+						Name
+					</span>
+					<input type="text" className={inputClass} {...register("name")} />
 					{errors.name && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.name.message}</p>}
-				</div>
-				<div>
+				</label>
+				<label>
+					<span className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+						Tagline
+					</span>
 					<input
 						type="text"
-						placeholder="Tagline"
 						className={inputClass}
 						{...register("tagline")}
 					/>
 					{errors.tagline && (
 						<p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.tagline.message}</p>
 					)}
-				</div>
-				<div className="sm:col-span-2">
+				</label>
+				<fieldset>
+					<legend className="mb-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+						Type
+					</legend>
+					<div className="grid h-9 grid-cols-2 rounded-md bg-neutral-100 p-0.5 dark:bg-neutral-900">
+						{([
+							{ value: "work", label: "Selected work" },
+							{ value: "product", label: "Product" },
+						] satisfies { value: ProjectKind; label: string }[]).map((option) => (
+							<label key={option.value} className="cursor-pointer">
+								<input
+									type="radio"
+									value={option.value}
+									className="peer sr-only"
+									{...kindField}
+									onChange={(event) => {
+										void kindField.onChange(event);
+										setValue("action", "", { shouldValidate: true });
+									}}
+								/>
+								<span className="flex h-8 items-center justify-center rounded-[4px] text-xs font-medium text-neutral-500 transition-colors peer-checked:bg-white peer-checked:text-neutral-900 dark:text-neutral-400 dark:peer-checked:bg-neutral-800 dark:peer-checked:text-neutral-100">
+									{option.label}
+								</span>
+							</label>
+						))}
+					</div>
+					{errors.kind && (
+						<p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+							{errors.kind.message}
+						</p>
+					)}
+				</fieldset>
+				<fieldset>
+					<legend className="mb-1 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+						Status
+					</legend>
+					<div className="grid h-9 grid-cols-2 rounded-md bg-neutral-100 p-0.5 dark:bg-neutral-900">
+						{([
+							{ value: "draft", label: "Draft" },
+							{ value: "published", label: "Published" },
+						] satisfies { value: ProjectStatus; label: string }[]).map((option) => (
+							<label key={option.value} className="cursor-pointer">
+								<input
+									type="radio"
+									value={option.value}
+									className="peer sr-only"
+									{...register("status")}
+								/>
+								<span className="flex h-8 items-center justify-center rounded-[4px] text-xs font-medium text-neutral-500 transition-colors peer-checked:bg-white peer-checked:text-neutral-900 dark:text-neutral-400 dark:peer-checked:bg-neutral-800 dark:peer-checked:text-neutral-100">
+									{option.label}
+								</span>
+							</label>
+						))}
+					</div>
+					{errors.status && (
+						<p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+							{errors.status.message}
+						</p>
+					)}
+				</fieldset>
+				<label>
+					<span className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+						Action
+					</span>
+					<select className={inputClass} {...register("action")}>
+						<option value="">No action</option>
+						{ACTION_OPTIONS[kind].map((option) => (
+							<option key={option.value} value={option.value}>
+								{option.label}
+							</option>
+						))}
+					</select>
+					{errors.action && (
+						<p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+							{errors.action.message}
+						</p>
+					)}
+				</label>
+				<label>
+					<span className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+						Destination URL
+					</span>
 					<input
 						type="text"
-						placeholder="https://external-link.com (optional)"
+						placeholder="https://"
 						className={inputClass}
 						{...register("url")}
 					/>
 					{errors.url && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.url.message}</p>}
-				</div>
+				</label>
 			</div>
 			<div className="mt-3 flex items-center gap-3">
 				<button
@@ -134,8 +265,8 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 		return undefined;
 	}
 
-	async function move(index: number, direction: -1 | 1) {
-		const ids = projects.map((project) => project.id);
+	async function move(groupProjects: Project[], index: number, direction: -1 | 1) {
+		const ids = groupProjects.map((project) => project.id);
 		const target = index + direction;
 		if (target < 0 || target >= ids.length) return;
 		[ids[index], ids[target]] = [ids[target], ids[index]];
@@ -165,7 +296,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 			{showAdd && (
 				<div className="mt-6">
 					<ProjectFields
-						defaultValues={{ name: "", tagline: "", url: "" }}
+						defaultValues={emptyProject}
 						submitLabel="Add project"
 						onSubmit={(input) => request("/api/admin/projects", "POST", input)}
 						onCancel={() => setShowAdd(false)}
@@ -176,82 +307,100 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 			{projects.length === 0 && !showAdd ? (
 				<p className="mt-8 text-sm text-neutral-400">No projects yet.</p>
 			) : (
-				<ul className="mt-6 divide-y divide-neutral-100 dark:divide-neutral-800">
-					{projects.map((project, index) => (
-						<li key={project.id} className="py-3">
-							{editingId === project.id ? (
-								<ProjectFields
-									defaultValues={{
-										name: project.name,
-										tagline: project.tagline,
-										url: project.url ?? "",
-									}}
-									submitLabel="Save"
-									onSubmit={async (input) => {
-										const error = await request(
-											`/api/admin/projects/${project.id}`,
-											"PUT",
-											input,
-										);
-										if (!error) setEditingId(null);
-										return error;
-									}}
-									onCancel={() => setEditingId(null)}
-								/>
-							) : (
-								<div className="flex items-center justify-between gap-4">
-									<div className="min-w-0">
-										<p className="truncate text-sm">
-											<span className="font-medium text-neutral-900 dark:text-neutral-100">
-												{project.name}
-											</span>
-											{project.tagline && (
-												<span className="ml-2 text-neutral-400">{project.tagline}</span>
+				<div className="mt-8 space-y-10">
+					{PROJECT_GROUPS.map(({ kind, label }) => {
+						const groupProjects = projects.filter((project) => project.kind === kind);
+						if (groupProjects.length === 0) return null;
+						return (
+							<section key={kind}>
+								<h2 className="text-sm text-neutral-400 dark:text-neutral-500">{label}</h2>
+								<ul className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+									{groupProjects.map((project, index) => (
+										<li key={project.id} className="py-3">
+											{editingId === project.id ? (
+												<ProjectFields
+													defaultValues={{
+														name: project.name,
+														tagline: project.tagline,
+														url: project.url ?? "",
+														kind: project.kind,
+														action: project.action ?? "",
+														status: project.status,
+													}}
+													submitLabel="Save"
+													onSubmit={async (input) => {
+														const error = await request(
+															`/api/admin/projects/${project.id}`,
+															"PUT",
+															input,
+														);
+														if (!error) setEditingId(null);
+														return error;
+													}}
+													onCancel={() => setEditingId(null)}
+												/>
+											) : (
+												<div className="flex items-center justify-between gap-4">
+													<div className="min-w-0">
+														<p className="truncate text-sm">
+															<span className="font-medium text-neutral-900 dark:text-neutral-100">
+																{project.name}
+															</span>
+															{project.tagline && (
+																<span className="ml-2 italic text-neutral-400">
+																	{project.tagline}
+																</span>
+															)}
+														</p>
+														<p className="mt-0.5 truncate font-mono text-xs text-neutral-400 dark:text-neutral-500">
+															{project.status === "draft" ? "Draft" : "Published"}
+															{project.action ? ` · ${ACTION_LABELS[project.action]}` : ""}
+															{project.url ? ` · ${project.url}` : ""}
+														</p>
+													</div>
+													<div className="flex shrink-0 items-center gap-2 text-sm">
+														<button
+															type="button"
+															onClick={() => move(groupProjects, index, -1)}
+															disabled={index === 0}
+															aria-label={`Move ${project.name} up`}
+															className="rounded px-1.5 py-0.5 text-neutral-400 hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100"
+														>
+															↑
+														</button>
+														<button
+															type="button"
+															onClick={() => move(groupProjects, index, 1)}
+															disabled={index === groupProjects.length - 1}
+															aria-label={`Move ${project.name} down`}
+															className="rounded px-1.5 py-0.5 text-neutral-400 hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100"
+														>
+															↓
+														</button>
+														<button
+															type="button"
+															onClick={() => setEditingId(project.id)}
+															className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+														>
+															Edit
+														</button>
+														<button
+															type="button"
+															onClick={() => remove(project)}
+															className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
+														>
+															Delete
+														</button>
+													</div>
+												</div>
 											)}
-										</p>
-										{project.url && (
-											<p className="mt-0.5 truncate text-xs text-neutral-400">{project.url}</p>
-										)}
-									</div>
-									<div className="flex shrink-0 items-center gap-2 text-sm">
-										<button
-											type="button"
-											onClick={() => move(index, -1)}
-											disabled={index === 0}
-											aria-label={`Move ${project.name} up`}
-											className="rounded px-1.5 py-0.5 text-neutral-400 hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100"
-										>
-											↑
-										</button>
-										<button
-											type="button"
-											onClick={() => move(index, 1)}
-											disabled={index === projects.length - 1}
-											aria-label={`Move ${project.name} down`}
-											className="rounded px-1.5 py-0.5 text-neutral-400 hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100"
-										>
-											↓
-										</button>
-										<button
-											type="button"
-											onClick={() => setEditingId(project.id)}
-											className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-										>
-											Edit
-										</button>
-										<button
-											type="button"
-											onClick={() => remove(project)}
-											className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
-										>
-											Delete
-										</button>
-									</div>
-								</div>
-							)}
-						</li>
-					))}
-				</ul>
+										</li>
+									))}
+								</ul>
+							</section>
+						);
+					})}
+				</div>
 			)}
 		</main>
 	);

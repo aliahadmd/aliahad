@@ -19,12 +19,31 @@ export const posts = sqliteTable("posts", {
 	likesCount: integer("likes_count").notNull().default(0),
 });
 
+export const PROJECT_KINDS = ["product", "work"] as const;
+export type ProjectKind = (typeof PROJECT_KINDS)[number];
+
+export const PROJECT_ACTIONS = [
+	"view",
+	"demo",
+	"case-study",
+	"buy",
+	"subscribe",
+	"download",
+] as const;
+export type ProjectAction = (typeof PROJECT_ACTIONS)[number];
+
+export const PROJECT_STATUSES = ["draft", "published"] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
 export const projects = sqliteTable("projects", {
 	id: integer("id").primaryKey({ autoIncrement: true }),
 	name: text("name").notNull(),
 	tagline: text("tagline").notNull().default(""),
 	// null = plain entry; non-null = external link rendered with an arrow icon
 	url: text("url"),
+	kind: text("kind", { enum: PROJECT_KINDS }).notNull().default("work"),
+	action: text("action", { enum: PROJECT_ACTIONS }),
+	status: text("status", { enum: PROJECT_STATUSES }).notNull().default("draft"),
 	sortOrder: integer("sort_order").notNull().default(0),
 });
 

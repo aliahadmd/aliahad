@@ -42,13 +42,23 @@ export default function Writing({ loaderData }: Route.ComponentProps) {
 	const { groups } = loaderData;
 	return (
 		<main>
-			<h1 className="text-3xl font-bold tracking-tight">Writing</h1>
+			<div className="flex items-baseline justify-between gap-4">
+				<h1 className="editorial-heading text-3xl">Writing</h1>
+				<a
+					href="/feed.xml"
+					className="font-mono text-xs text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+				>
+					RSS
+				</a>
+			</div>
 
 			{groups.length === 0 && <p className="mt-10 text-neutral-400">Nothing here yet.</p>}
 
 			{groups.map(({ year, posts }) => (
 				<section key={year} className="mt-12">
-					<h2 className="text-sm text-neutral-400 dark:text-neutral-500">{year}</h2>
+					<h2 className="editorial-label text-sm text-neutral-400 dark:text-neutral-500">
+						{year}
+					</h2>
 					<ul className="mt-4 space-y-3.5">
 						{posts.map((post) => (
 							<li key={post.id}>

@@ -11,7 +11,6 @@ import {
 } from "react-router";
 import type { Route } from "./+types/root";
 import { ThemeProvider, themeInitScript } from "~/lib/theme";
-import "@fontsource-variable/inter/index.css";
 import "./app.css";
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -23,12 +22,23 @@ export function Layout({ children }: { children: ReactNode }) {
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+				<link
+					rel="alternate"
+					type="application/rss+xml"
+					title="RSS feed"
+					href="/feed.xml"
+				/>
+				<link
+					rel="preconnect"
+					href="https://cdn.jsdelivr.net"
+					crossOrigin="anonymous"
+				/>
 				{pathname.startsWith("/admin") && <meta name="robots" content="noindex" />}
 				<script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
 				<Meta />
 				<Links />
 			</head>
-			<body className="bg-white font-sans text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
+			<body className="bg-white font-serif text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
 				<ThemeProvider>{children}</ThemeProvider>
 				<ScrollRestoration />
 				<Scripts />
@@ -51,7 +61,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 	}
 	return (
 		<main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col items-start justify-center gap-3 px-6">
-			<h1 className="text-2xl font-bold">{heading}</h1>
+			<h1 className="text-2xl font-semibold">{heading}</h1>
 			<p className="text-neutral-500 dark:text-neutral-400">{detail}</p>
 			<Link
 				to="/"

@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { ABOUT_SECTIONS } from "../../database/schema";
+import {
+	ABOUT_SECTIONS,
+	PROJECT_ACTIONS,
+	PROJECT_KINDS,
+	PROJECT_STATUSES,
+	type ProjectAction,
+} from "../../database/schema";
 
 /**
  * Shared validation: react-hook-form (zodResolver) on the client and
@@ -51,6 +57,10 @@ const optionalEmail = z
 	.union([z.null(), z.literal(""), z.email("Must be a valid email address")])
 	.transform((value) => value || null);
 
+const optionalProjectAction = z
+	.union([z.enum(PROJECT_ACTIONS), z.literal(""), z.null()])
+	.transform((value) => value || null);
+
 export const postInputSchema = z.object({
 	title: z.string().trim().min(1, "Title is required").max(200),
 	slug: z
@@ -64,11 +74,61 @@ export const postInputSchema = z.object({
 	status: z.enum(["draft", "published"]),
 });
 
-export const projectInputSchema = z.object({
-	name: z.string().trim().min(1, "Name is required").max(100),
-	tagline: z.string().trim().max(200),
-	url: optionalUrl,
-});
+const WORK_ACTIONS = new Set<ProjectAction>(["view", "demo", "case-study"]);
+const PRODUCT_ACTIONS = new Set<ProjectAction>(["buy", "subscribe", "download"]);
+
+export const projectInputSchema = z
+	.object({
+		name: z.string().trim().min(1, "Name is required").max(100),
+		tagline: z.string().trim().max(200),
+		url: optionalUrl,
+		kind: z.enum(PROJECT_KINDS),
+		action: optionalProjectAction,
+		status: z.enum(PROJECT_STATUSES),
+	})
+	.superRefine((project, context) => {
+		const allowedActions = project.kind === "product" ? PRODUCT_ACTIONS : WORK_ACTIONS;
+		if (project.action && !allowedActions.has(project.action)) {
+			context.addIssue({
+				code: "custom",
+				path: ["action"],
+				message:
+					project.kind === "product"
+						? "Choose Buy, Subscribe, or Download"
+						: "Choose View, Demo, or Case study",
+			});
+		}
+		if (project.action && !project.url) {
+			context.addIssue({
+				code: "custom",
+				path: ["url"],
+				message: "A destination URL is required for this action",
+			});
+		}
+		if (project.status === "published" && project.url && !project.action) {
+			context.addIssue({
+				code: "custom",
+				path: ["action"],
+				message: "Choose an action for the published link",
+			});
+		}
+		if (project.status === "published" && project.kind === "product") {
+			if (!project.url) {
+				context.addIssue({
+					code: "custom",
+					path: ["url"],
+					message: "A published product needs a destination URL",
+				});
+			}
+			if (!project.action) {
+				context.addIssue({
+					code: "custom",
+					path: ["action"],
+					message: "Choose Buy, Subscribe, or Download",
+				});
+			}
+		}
+	});
 
 export const reorderSchema = z.object({
 	ids: z.array(z.number().int()).min(1),
