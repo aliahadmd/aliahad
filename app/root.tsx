@@ -28,11 +28,6 @@ export function Layout({ children }: { children: ReactNode }) {
 					title="RSS feed"
 					href="/feed.xml"
 				/>
-				<link
-					rel="preconnect"
-					href="https://cdn.jsdelivr.net"
-					crossOrigin="anonymous"
-				/>
 				{pathname.startsWith("/admin") && <meta name="robots" content="noindex" />}
 				<script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
 				<Meta />

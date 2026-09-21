@@ -90,8 +90,7 @@
 
 @font-face {
 	font-family: "Departure Mono";
-	src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2409-1@1.0/DepartureMono-Regular.woff2")
-		format("woff2");
+	src: url("/fonts/departure-mono-regular.woff2") format("woff2");
 	font-display: swap;
 	font-style: normal;
 	font-weight: 400;
