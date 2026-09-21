@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { authChallenges, type AuthChallenge } from "../../../database/schema";
 import type { Db } from "../db.server";
 
@@ -34,6 +34,16 @@ export async function createAuthChallenge(
 	input: CreateAuthChallengeInput,
 ): Promise<AuthChallenge> {
 	const now = new Date();
+	// This delete is the table's only cleanup path: without it, used and
+	// expired challenges accumulate forever.
+	await db
+		.delete(authChallenges)
+		.where(
+			and(
+				eq(authChallenges.email, input.email),
+				or(isNotNull(authChallenges.usedAt), lt(authChallenges.expiresAt, now)),
+			),
+		);
 	await db
 		.update(authChallenges)
 		.set({ usedAt: now })

@@ -75,5 +75,10 @@ export async function reorderAboutEntries(db: Db, ids: number[]): Promise<void> 
 }
 
 export async function updateAboutText(db: Db, about: string): Promise<void> {
-	await db.update(settings).set({ about }).where(eq(settings.id, 1));
+	// Upsert: a bare UPDATE silently matches zero rows if the single settings
+	// row is ever missing.
+	await db
+		.insert(settings)
+		.values({ id: 1, about })
+		.onConflictDoUpdate({ target: settings.id, set: { about } });
 }

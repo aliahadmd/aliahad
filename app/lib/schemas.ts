@@ -70,7 +70,7 @@ export const postInputSchema = z.object({
 		.max(200)
 		.regex(slugPattern, "Lowercase letters, numbers and hyphens only"),
 	excerpt: optionalText(500),
-	content: z.string(),
+	content: z.string().max(200_000),
 	status: z.enum(["draft", "published"]),
 });
 
@@ -137,7 +137,12 @@ export const reorderSchema = z.object({
 export const settingsInputSchema = z.object({
 	displayName: z.string().trim().max(100),
 	bio: z.string().trim().max(1000),
-	avatarKey: z.string().nullable(),
+	avatarKey: z
+		.string()
+		.trim()
+		.max(200)
+		.regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "Invalid image key")
+		.nullable(),
 	xUrl: optionalUrl,
 	youtubeUrl: optionalUrl,
 	githubUrl: optionalUrl,
@@ -147,7 +152,7 @@ export const settingsInputSchema = z.object({
 });
 
 export const aboutTextSchema = z.object({
-	about: z.string(),
+	about: z.string().max(200_000),
 });
 
 export const aboutEntryInputSchema = z.object({

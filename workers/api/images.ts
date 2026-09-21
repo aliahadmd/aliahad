@@ -14,7 +14,8 @@ const MAX_SIZE_BYTES = 5 * 1024 * 1024;
 export const imageRoutes = new Hono<{ Bindings: Env }>();
 
 imageRoutes.get("/", async (c) => {
-	const list = await c.env.STORAGE.list({ limit: 500 });
+	const cursor = c.req.query("cursor");
+	const list = await c.env.STORAGE.list({ limit: 500, cursor: cursor || undefined });
 	return c.json({
 		images: list.objects.map((object) => ({
 			key: object.key,
@@ -22,6 +23,8 @@ imageRoutes.get("/", async (c) => {
 			uploaded: object.uploaded,
 			url: `/images/${object.key}`,
 		})),
+		// Pass back as ?cursor= to fetch the next page
+		nextCursor: list.truncated ? list.cursor : null,
 	});
 });
 
