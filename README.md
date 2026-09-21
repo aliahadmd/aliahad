@@ -2,7 +2,7 @@
 
 Personal website — a minimal, typography-first blog and portfolio, fully managed from a built-in admin dashboard.
 
-**Live:** https://aliahaddotcom.aliahad.workers.dev
+**Live:** https://aliahad.com
 
 ## Stack
 
@@ -17,7 +17,7 @@ Personal website — a minimal, typography-first blog and portfolio, fully manag
 
 - Public pages read D1 directly in React Router loaders (no HTTP round-trip) via `app/lib/data/*`.
 - All mutations go through the Hono API (`workers/api/*`): auth, post/project/settings CRUD, image uploads, likes.
-- `workers/app.ts` is the Worker entry: Hono handles `/api/*` and `/images/:key` (R2 streaming from the storage bucket with immutable cache), everything else falls through to React Router SSR.
+- `workers/app.ts` is the Worker entry: Hono handles `/api/*` and `/images/:key` (R2 streaming from the storage bucket with immutable cache), serves `robots.txt`/`sitemap.xml`/`feed.xml`, applies baseline security headers to HTML responses, and everything else falls through to React Router SSR.
 - Admin auth: passwordless OTP for `ali@aliahad.com` via Cloudflare Email Service → stateless HMAC-signed session cookie (`SESSION_SECRET`), enforced by Hono middleware on `/api/admin/*` and React Router middleware on `/admin/*`.
 - Markdown is stored in D1 and rendered with react-markdown (+ GFM) inside typography-plugin prose.
 
@@ -68,7 +68,9 @@ pnpm run deploy
 ## Content model
 
 - **posts** — slug, title, markdown content, excerpt, draft/published, publish date, like count
-- **projects** — name, tagline, optional external URL, manual sort order
-- **settings** — single row: display name, bio, avatar (R2 key), X/YouTube/GitHub links
+- **projects** — name, tagline, optional external URL + call-to-action, product/work kind, draft/published, manual sort order
+- **settings** — single row: display name, bio, long-form about markdown, avatar (R2 key), X/YouTube/GitHub/WhatsApp/Facebook links, contact email
+- **about_entries** — resume-style entries grouped by section (work, education, skills, awards, languages)
+- **auth_challenges** — hashed one-time codes for the admin login
 
 Everything is editable at `/admin`.

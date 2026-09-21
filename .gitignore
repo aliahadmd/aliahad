@@ -31,3 +31,8 @@ build
 !.dev.vars.example
 .env*
 !.env.example
+
+# Local AI/tool state
+.claude/
+.v2c/
+.video_agent/

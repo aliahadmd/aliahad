@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Personal website + blog for Ali Ahad (aliahad.com), with all content managed
-from its own `/admin` dashboard. Live: https://aliahaddotcom.aliahad.workers.dev
+from its own `/admin` dashboard. Live: https://aliahad.com
 
 ## Stack
 
@@ -39,33 +39,40 @@ Cloudflare Email Service. Production secret: `SESSION_SECRET`.
   validated with the same Zod schemas the forms use.
 - `workers/app.ts` is the Worker entry: Hono handles `/api` (JSON, incl. auth
   + admin CRUD + uploads + likes), `/images/:key` (R2 storage streaming, immutable
-  cache), `/robots.txt` + `/sitemap.xml` (`workers/seo.ts`), and everything
-  else falls through to the React Router SSR handler with a fresh
-  `RouterContextProvider` per request.
+  cache), `/robots.txt` + `/sitemap.xml` + `/feed.xml` (`workers/seo.ts` +
+  `workers/feed.tsx`), and everything else falls through to the React Router
+  SSR handler (baseline security headers + CSP applied to HTML responses) with
+  a fresh `RouterContextProvider` per request.
 
 ### Map
 
 ```
-workers/app.ts               Worker entry: Hono → RR fallthrough
+workers/app.ts               Worker entry: Hono → RR fallthrough (+ security headers on HTML)
 workers/api/                 Hono routes (auth, likes, admin-*, images) + requireAdmin middleware
-workers/seo.ts               robots.txt + sitemap.xml
-database/schema.ts           Drizzle schema (posts, projects, settings, about_entries)
+workers/seo.ts               robots.txt + sitemap.xml + feed.xml (RSS)
+workers/feed.tsx             RSS renderer (PostBody's markdown pipeline as static markup)
+database/schema.ts           Drizzle schema (posts, projects, settings, about_entries, auth_challenges)
 drizzle/                     Generated + custom seed migrations (committed)
 app/routes.ts                Route config (public layout + admin layout)
 app/routes/public/           home, about, writing, post (+ layout with SiteHeader)
 app/routes/admin/            login, layout (auth middleware), dashboard, post-new/edit, projects, about, settings
+app/lib/db.server.ts         Drizzle client factory (getDb(env))
 app/lib/context.server.ts    cloudflareContext (env + ctx for loaders)
 app/lib/session.server.ts    HMAC session cookie + OTP hashing; shared by Hono AND RR middleware
 app/lib/schemas.ts           Zod schemas shared client + server
+app/lib/format.ts            UTC-pinned date formatting (hydration-safe)
+app/lib/slugify.ts           Title → slug helper
 app/lib/data/*.server.ts     All D1 queries (Drizzle)
 app/lib/theme.tsx            light/dark/system ThemeProvider + pre-hydration script
 app/components/              SiteHeader (nav/menu), PostBody (markdown), MarkdownEditor (MDXEditor), MermaidDiagram, forms, icons
 ```
 
 Content model: `posts` (slug, markdown, draft/published, likes), `projects`
-(name, tagline, optional external URL, manual order), `settings` (single row,
-id=1: profile, avatar R2 key, social URLs, long-form about markdown),
-`about_entries` (section: work/education/skills/awards/languages).
+(name, tagline, optional external URL + action, product/work kind,
+draft/published, manual order), `settings` (single row, id=1: profile, avatar
+R2 key, social URLs, contact email, long-form about markdown), `about_entries`
+(section: work/education/skills/awards/languages), `auth_challenges` (hashed
+one-time admin login codes).
 
 ## Database workflow
 
@@ -143,6 +150,11 @@ read current values before writing production data.
    lists the storage bucket.
 9. **After deploy**, the first request may hit a not-yet-recycled isolate for
    ~30s — re-probe before concluding something is broken.
+10. **Generated types are sacred:** `worker-configuration.d.ts` is pure
+   `wrangler types` output — never hand-edit it (regeneration wipes edits and
+   breaks `pnpm typecheck`). Secrets absent from `wrangler.jsonc`
+   (`SESSION_SECRET`) are declared in `workers/env.d.ts`, which survives
+   regeneration.
 
 ## Ship checklist
 
@@ -160,6 +172,6 @@ read current values before writing production data.
 "drizzle"`), R2 binding `STORAGE` (`aliahaddotcom-storage`), Email Service
 binding `EMAIL`, `ADMIN_EMAIL=ali@aliahad.com`, `AUTH_EMAIL_FROM=noreply@noreply.aliahad.com`,
 `nodejs_compat`, observability on. Secret: `SESSION_SECRET` (local value in
-`.dev.vars`, never committed). After changing `wrangler.jsonc`, bindings, or
-routes, run `pnpm cf-typegen` so `worker-configuration.d.ts` and
-`.react-router/types` stay current.
+`.dev.vars`, never committed; declared for TypeScript in `workers/env.d.ts`).
+After changing `wrangler.jsonc`, bindings, or routes, run `pnpm cf-typegen` so
+`worker-configuration.d.ts` and `.react-router/types` stay current.
