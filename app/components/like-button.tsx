@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { readStorage, removeStorage, writeStorage } from "~/lib/storage";
 
 function HeartIcon({ filled }: { filled: boolean }) {
 	return (
@@ -17,28 +18,45 @@ function HeartIcon({ filled }: { filled: boolean }) {
 	);
 }
 
+function subscribeToStorage(onChange: () => void) {
+	window.addEventListener("storage", onChange);
+	return () => window.removeEventListener("storage", onChange);
+}
+
 export function LikeButton({ slug, initialCount }: { slug: string; initialCount: number }) {
 	const [count, setCount] = useState(initialCount);
-	const [liked, setLiked] = useState(false);
-
-	useEffect(() => {
-		setLiked(localStorage.getItem(`liked:${slug}`) === "1");
-	}, [slug]);
+		const storageKey = `liked:${slug}`;
+	// Stored flag from a previous visit (false during SSR/hydration), unless
+	// this page view already liked or rolled back
+	const likedBefore = useSyncExternalStore(
+		subscribeToStorage,
+		() => readStorage(storageKey) === "1",
+		() => false,
+	);
+	const [likedNow, setLiked] = useState<boolean | null>(null);
+	const liked = likedNow ?? likedBefore;
 
 	async function like() {
 		if (liked) return;
-		// Optimistic: localStorage dedupe is best-effort for a personal site
+		// Optimistic; the server dedupes per visitor and returns the true count
 		setLiked(true);
 		setCount((current) => current + 1);
-		localStorage.setItem(`liked:${slug}`, "1");
+		writeStorage(storageKey, "1");
+		const undo = () => {
+			setLiked(false);
+			setCount((current) => current - 1);
+			removeStorage(storageKey);
+		};
 		try {
-			const res = await fetch(`/api/posts/${slug}/like`, { method: "POST" });
-			if (res.ok) {
-				const data = (await res.json()) as { likes: number };
-				setCount(data.likes);
+			const res = await fetch(`/api/posts/${encodeURIComponent(slug)}/like`, { method: "POST" });
+			if (!res.ok) {
+				undo();
+				return;
 			}
+			const data = (await res.json()) as { likes: number };
+			setCount(data.likes);
 		} catch {
-			// keep the optimistic count; the next page load reconciles
+			undo();
 		}
 	}
 

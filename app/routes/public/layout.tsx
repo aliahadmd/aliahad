@@ -6,14 +6,19 @@ import { listPublishedProjects } from "~/lib/data/projects.server";
 import { getSettings } from "~/lib/data/settings.server";
 import { getDb } from "~/lib/db.server";
 
-export async function loader({ context }: Route.LoaderArgs) {
+/**
+ * Settings, published projects and the origin are loaded once here; child
+ * routes read them via usePublicLayoutData() (and meta via matches) instead
+ * of querying D1 again.
+ */
+export async function loader({ context, request }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
 	const [settings, projects] = await Promise.all([
 		getSettings(db),
 		listPublishedProjects(db),
 	]);
-	return { settings, projects };
+	return { settings, projects, origin: new URL(request.url).origin };
 }
 
 export default function PublicLayout({ loaderData }: Route.ComponentProps) {

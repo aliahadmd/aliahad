@@ -1,12 +1,6 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
-import rehypeKatex from "rehype-katex";
-import rehypeRaw from "rehype-raw";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
+import { renderMarkdown } from "../app/lib/markdown.server";
+import { SITE_LOCALE } from "../app/lib/site";
 import type { Post, Settings } from "../database/schema";
-
-export const FEED_POST_LIMIT = 20;
 
 function escapeXml(value: string): string {
 	return value
@@ -21,53 +15,30 @@ function escapeCdata(value: string): string {
 	return value.replaceAll("]]>", "]]]]><![CDATA[>");
 }
 
+const SUMMARY_MAX_LENGTH = 240;
+
+/**
+ * Plain-text excerpt for <description>. Strips markdown syntax only where it
+ * is syntax (line prefixes, paired emphasis, fences, math), so hyphens,
+ * underscores and dollar signs inside ordinary words survive.
+ */
 function summarizeMarkdown(markdown: string): string {
 	const summary = markdown
-		.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-		.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-		.replace(/<[^>]*>/g, " ")
-		.replace(/[`*_>#~$-]+/g, " ")
+		.replace(/^(```|~~~)[\s\S]*?^\1\s*$/gm, " ") // fenced code blocks
+		.replace(/\$\$[\s\S]*?\$\$/g, " ") // display math
+		.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1") // images -> alt text
+		.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1") // links -> link text
+		.replace(/<[^>]*>/g, " ") // raw HTML tags
+		.replace(/^\s{0,3}(#{1,6}|>+|[-*+]|\d+[.)])\s+/gm, "") // headings, quotes, lists
+		.replace(/^\s{0,3}([-*_])(\s*\1){2,}\s*$/gm, " ") // thematic breaks
+		.replace(/(\*\*|__|~~)(\S(?:.*?\S)?)\1/g, "$2") // strong / strikethrough
+		.replace(/(^|[^\w*])[*_](\S(?:.*?\S)?)[*_](?=[^\w*]|$)/g, "$1$2") // emphasis
+		.replace(/`([^`]*)`/g, "$1") // inline code
 		.replace(/\s+/g, " ")
 		.trim();
 
-	if (summary.length <= 240) return summary;
-	return `${summary.slice(0, 237).trimEnd()}...`;
-}
-
-function createUrlTransform(origin: string) {
-	return (value: string): string => {
-		const safeValue = defaultUrlTransform(value);
-		if (!safeValue || safeValue.startsWith("#")) return safeValue;
-
-		try {
-			const url = new URL(safeValue, origin);
-			return url.protocol === "http:" || url.protocol === "https:" ? url.href : safeValue;
-		} catch {
-			return safeValue;
-		}
-	};
-}
-
-const feedComponents: Components = {
-	// RSS clients cannot run Mermaid, so code blocks intentionally stay as source.
-	img({ node: _node, ...props }) {
-		return <img {...props} loading="lazy" fetchPriority="low" />;
-	},
-};
-
-function renderPostContent(content: string, origin: string): string {
-	return renderToStaticMarkup(
-		<article>
-			<ReactMarkdown
-				remarkPlugins={[remarkGfm, remarkMath]}
-				rehypePlugins={[rehypeRaw, rehypeKatex]}
-				components={feedComponents}
-				urlTransform={createUrlTransform(origin)}
-			>
-				{content}
-			</ReactMarkdown>
-		</article>,
-	);
+	if (summary.length <= SUMMARY_MAX_LENGTH) return summary;
+	return `${summary.slice(0, SUMMARY_MAX_LENGTH - 3).trimEnd()}...`;
 }
 
 export function renderRssFeed({
@@ -93,7 +64,7 @@ export function renderRssFeed({
 		const postUrl = new URL(`/writing/${encodeURIComponent(post.slug)}`, siteOrigin).href;
 		const publishedAt = post.publishedAt ?? post.createdAt;
 		const excerpt = post.excerpt?.trim() || summarizeMarkdown(post.content) || post.title;
-		const content = renderPostContent(post.content, siteOrigin);
+		const content = `<article>${renderMarkdown(post.content, { absoluteOrigin: siteOrigin })}</article>`;
 
 		return [
 			"<item>",
@@ -115,7 +86,7 @@ export function renderRssFeed({
 		`<title>${escapeXml(feedTitle)}</title>`,
 		`<link>${escapeXml(writingUrl)}</link>`,
 		`<description>${escapeXml(description)}</description>`,
-		'<language>en</language>',
+		`<language>${SITE_LOCALE}</language>`,
 		`<atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />`,
 		latestUpdatedAt ? `<lastBuildDate>${latestUpdatedAt.toUTCString()}</lastBuildDate>` : "",
 		...items,

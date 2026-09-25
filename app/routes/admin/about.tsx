@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRevalidator } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Route } from "./+types/about";
 import type { AboutEntry, AboutSection } from "../../../database/schema";
+import { apiRequest } from "~/lib/api-client";
 import { MarkdownEditor } from "~/components/markdown-editor";
 import { cloudflareContext } from "~/lib/context.server";
 import { groupAboutEntries, listAboutEntries } from "~/lib/data/about.server";
 import { getSettings } from "~/lib/data/settings.server";
 import { getDb } from "~/lib/db.server";
+import { ABOUT_SECTION_LABELS } from "~/lib/labels";
+import { SAVED_NOTICE_MS } from "~/lib/site";
 import {
 	aboutEntryInputSchema,
 	type AboutEntryFormValues,
@@ -26,14 +29,6 @@ export async function loader({ context }: Route.LoaderArgs) {
 export function meta() {
 	return [{ title: "About — Admin" }];
 }
-
-const SECTIONS: { key: AboutSection; label: string }[] = [
-	{ key: "work", label: "Work" },
-	{ key: "education", label: "Education" },
-	{ key: "skills", label: "Skills" },
-	{ key: "awards", label: "Awards & Certifications" },
-	{ key: "languages", label: "Languages" },
-];
 
 function EntryFields({
 	defaultValues,
@@ -145,41 +140,40 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 
 	const [addingSection, setAddingSection] = useState<AboutSection | null>(null);
 	const [editingId, setEditingId] = useState<number | null>(null);
+	// Errors from row actions (move/delete) that have no form to show them in
+	const [listError, setListError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!aboutSaved) return;
+		const id = window.setTimeout(() => setAboutSaved(false), SAVED_NOTICE_MS);
+		return () => window.clearTimeout(id);
+	}, [aboutSaved]);
 
 	async function saveAbout() {
 		setSavingAbout(true);
 		setAboutSaved(false);
 		setAboutError(null);
-		try {
-			const res = await fetch("/api/admin/about", {
-				method: "PUT",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ about: aboutDraft }),
-			});
-			if (!res.ok) {
-				setAboutError("Failed to save, try again");
-				return;
-			}
-			setAboutSaved(true);
-			revalidator.revalidate();
-			setTimeout(() => setAboutSaved(false), 2500);
-		} finally {
-			setSavingAbout(false);
+		const result = await apiRequest("/api/admin/about", {
+			method: "PUT",
+			json: { about: aboutDraft },
+		});
+		setSavingAbout(false);
+		if (!result.ok) {
+			setAboutError(`Failed to save: ${result.error}`);
+			return;
 		}
+		setAboutSaved(true);
+		revalidator.revalidate();
 	}
 
 	async function request(
 		path: string,
 		method: string,
-		body?: unknown,
+		json?: unknown,
 	): Promise<string | undefined> {
-		const res = await fetch(path, {
-			method,
-			headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-			body: body === undefined ? undefined : JSON.stringify(body),
-		});
-		if (!res.ok) {
-			return "Something went wrong, try again";
+		const result = await apiRequest(path, { method, json });
+		if (!result.ok) {
+			return result.error;
 		}
 		revalidator.revalidate();
 		return undefined;
@@ -190,17 +184,27 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 		const target = index + direction;
 		if (target < 0 || target >= ids.length) return;
 		[ids[index], ids[target]] = [ids[target], ids[index]];
-		await request("/api/admin/about/entries/reorder", "PUT", { ids });
+		setListError((await request("/api/admin/about/entries/reorder", "PUT", { ids })) ?? null);
 	}
 
 	async function remove(entry: AboutEntry) {
 		if (!confirm(`Delete "${entry.title}"?`)) return;
-		await request(`/api/admin/about/entries/${entry.id}`, "DELETE");
+		const error = await request(`/api/admin/about/entries/${entry.id}`, "DELETE");
+		setListError(error ? `Failed to delete "${entry.title}": ${error}` : null);
 	}
 
 	return (
 		<main>
 			<h1 className="text-lg font-bold">About page</h1>
+
+			{listError && (
+				<p
+					role="alert"
+					className="mt-4 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-950 dark:text-rose-400"
+				>
+					{listError}
+				</p>
+			)}
 
 			<section className="mt-6">
 				<div className="flex items-center justify-between">
@@ -227,7 +231,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 				</div>
 			</section>
 
-			{SECTIONS.map(({ key, label }) => {
+			{ABOUT_SECTION_LABELS.map(({ key, label }) => {
 				const entries = groups[key];
 				return (
 					<section key={key} className="mt-10">

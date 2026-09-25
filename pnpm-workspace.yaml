@@ -6,3 +6,8 @@ allowBuilds:
   esbuild: true
   workerd: true
   sharp: true
+
+# drizzle-kit still pulls esbuild 0.18 through @esbuild-kit (GHSA-67mh-4wv8-2f99,
+# dev-server request forgery). Force a patched esbuild until drizzle-kit drops it.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": "^0.25.0"

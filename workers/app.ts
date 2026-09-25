@@ -10,6 +10,9 @@ const requestHandler = createRequestHandler(
 	import.meta.env.MODE,
 );
 
+/** Sent on every response. HSTS is only meaningful (and only sent) over https. */
+const HSTS = "max-age=31536000";
+
 /**
  * Baseline headers on every rendered HTML response. 'unsafe-inline' is
  * required for scripts: React Router inlines hydration state and root.tsx
@@ -18,7 +21,6 @@ const requestHandler = createRequestHandler(
  * embed external content.
  */
 const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
-	["X-Content-Type-Options", "nosniff"],
 	["Referrer-Policy", "strict-origin-when-cross-origin"],
 	["X-Frame-Options", "SAMEORIGIN"],
 	[
@@ -41,6 +43,21 @@ const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 const app = new Hono<{ Bindings: Env }>();
+
+// One canonical host: www.<canonical> gets a permanent redirect so search
+// engines, sitemap URLs and the host-only session cookie all agree.
+app.use("*", async (c, next) => {
+	const canonical = c.env.CANONICAL_ORIGIN ? new URL(c.env.CANONICAL_ORIGIN) : null;
+	const url = new URL(c.req.url);
+	if (canonical && url.hostname === `www.${canonical.hostname}`) {
+		return c.redirect(`${canonical.origin}${url.pathname}${url.search}`, 301);
+	}
+	await next();
+	c.res.headers.set("X-Content-Type-Options", "nosniff");
+	if (url.protocol === "https:") {
+		c.res.headers.set("Strict-Transport-Security", HSTS);
+	}
+});
 
 // JSON API (auth, likes, admin CRUD, uploads)
 app.route("/api", api);

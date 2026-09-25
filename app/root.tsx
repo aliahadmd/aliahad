@@ -10,6 +10,7 @@ import {
 	useLocation,
 } from "react-router";
 import type { Route } from "./+types/root";
+import { SITE_LOCALE } from "~/lib/site";
 import { ThemeProvider, themeInitScript } from "~/lib/theme";
 import "./app.css";
 
@@ -17,7 +18,7 @@ export function Layout({ children }: { children: ReactNode }) {
 	const { pathname } = useLocation();
 	return (
 		// suppressHydrationWarning: themeInitScript may add .dark before hydration
-		<html lang="en" suppressHydrationWarning>
+		<html lang={SITE_LOCALE} suppressHydrationWarning>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />

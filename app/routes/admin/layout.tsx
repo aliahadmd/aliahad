@@ -1,6 +1,7 @@
 import { NavLink, Outlet, redirect, useNavigate } from "react-router";
 import type { Route } from "./+types/layout";
 import { ThemeToggle } from "~/components/theme-toggle";
+import { apiRequest } from "~/lib/api-client";
 import { cloudflareContext } from "~/lib/context.server";
 import { isAuthenticated } from "~/lib/session.server";
 
@@ -27,7 +28,12 @@ export default function AdminLayout() {
 	const navigate = useNavigate();
 
 	async function logout() {
-		await fetch("/api/auth/logout", { method: "POST" });
+		const result = await apiRequest("/api/auth/logout", { method: "POST" });
+		if (!result.ok) {
+			// The session is still live server-side; don't pretend otherwise
+			window.alert(`Log out failed: ${result.error}`);
+			return;
+		}
 		navigate("/admin/login", { replace: true });
 	}
 

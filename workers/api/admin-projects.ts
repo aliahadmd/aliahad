@@ -18,7 +18,9 @@ adminProjectRoutes.post("/", zValidator("json", projectInputSchema), async (c) =
 
 // Must be registered before "/:id" so "reorder" is not captured as an id
 adminProjectRoutes.put("/reorder", zValidator("json", reorderSchema), async (c) => {
-	await reorderProjects(getDb(c.env), c.req.valid("json").ids);
+	if (!(await reorderProjects(getDb(c.env), c.req.valid("json").ids))) {
+		return c.json({ error: "ids must be distinct projects of one kind" }, 400);
+	}
 	return c.json({ ok: true });
 });
 

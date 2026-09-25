@@ -1,18 +1,20 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/writing";
 import { cloudflareContext } from "~/lib/context.server";
-import { listPublishedPosts } from "~/lib/data/posts.server";
-import { getSettings } from "~/lib/data/settings.server";
+import { listPublishedPostSummaries } from "~/lib/data/posts.server";
 import { getDb } from "~/lib/db.server";
+import { findPublicLayoutData } from "~/lib/public-layout";
+import { canonicalTags } from "~/lib/seo";
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
-	const [settings, posts] = await Promise.all([getSettings(db), listPublishedPosts(db)]);
+	const posts = await listPublishedPostSummaries(db);
 
 	const byYear = new Map<number, typeof posts>();
 	for (const post of posts) {
-		const year = (post.publishedAt ?? post.createdAt).getFullYear();
+		// UTC to match formatDate(); the Worker's local zone is not a contract
+		const year = (post.publishedAt ?? post.createdAt).getUTCFullYear();
 		const group = byYear.get(year);
 		if (group) {
 			group.push(post);
@@ -24,17 +26,19 @@ export async function loader({ context }: Route.LoaderArgs) {
 		.sort((a, b) => b[0] - a[0])
 		.map(([year, yearPosts]) => ({ year, posts: yearPosts }));
 
-	return { settings, groups };
+	return { groups };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
-	const name = loaderData?.settings.displayName;
+export function meta({ matches }: Route.MetaArgs) {
+	const layout = findPublicLayoutData(matches);
+	const name = layout?.settings.displayName;
 	const title = name ? `Writing — ${name}` : "Writing";
 	return [
 		{ title },
-		{ name: "description", content: `Writing by ${name ?? "me"}` },
+		{ name: "description", content: name ? `Writing by ${name}` : "Writing" },
 		{ property: "og:title", content: title },
 		{ property: "og:type", content: "website" },
+		...(layout ? canonicalTags(layout.origin, "/writing") : []),
 	];
 }
 

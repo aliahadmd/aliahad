@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { useBlocker } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { postInputSchema, type PostFormValues, type PostInput } from "~/lib/schemas";
 import { slugify } from "~/lib/slugify";
+import { SAVED_NOTICE_MS } from "~/lib/site";
 import { inputClass, primaryButtonClass } from "~/lib/styles";
 import { MarkdownEditor } from "./markdown-editor";
 
@@ -14,51 +16,86 @@ type PostFormProps = {
 	autoSlug: boolean;
 	submitLabel: string;
 	onSubmit: (input: PostInput) => Promise<PostSubmitResult>;
-	onDelete?: () => Promise<void>;
+	/** Resolves to an error message, or undefined once deleted. */
+	onDelete?: () => Promise<string | undefined>;
 };
+
+const UNSAVED_WARNING = "You have unsaved changes. Leave without saving?";
 
 export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDelete }: PostFormProps) {
 	const {
 		control,
-		formState: { errors, isSubmitting },
+		formState: { errors, isDirty, isSubmitting },
+		getValues,
 		handleSubmit,
 		register,
+		reset,
 		setError,
-		setValue,
-		watch,
+				setValue,
 	} = useForm<PostFormValues, unknown, PostInput>({
 		resolver: zodResolver(postInputSchema),
 		defaultValues,
 	});
 
-	const slugEdited = useRef(!autoSlug);
-	const title = watch("title");
+		const [slugEdited, setSlugEdited] = useState(!autoSlug);
+	const title = useWatch({ control, name: "title" });
 	useEffect(() => {
-		if (!slugEdited.current) {
+				if (!slugEdited) {
 			setValue("slug", slugify(title ?? ""), { shouldValidate: false });
 		}
-	}, [title, setValue]);
+	}, [slugEdited, title, setValue]);
 
 	const [saved, setSaved] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 
+		// Guard unsaved edits: in-app navigation via useBlocker, tab close/reload
+	// via beforeunload. Saving (create redirects) and deleting navigate away
+	// on purpose, so they never block.
+	const hasUnsavedChanges = isDirty && !isSubmitting && !deleting;
+	const blocker = useBlocker(hasUnsavedChanges);
+	useEffect(() => {
+		if (blocker.state !== "blocked") return;
+		if (window.confirm(UNSAVED_WARNING)) {
+			blocker.proceed();
+		} else {
+			blocker.reset();
+		}
+	}, [blocker]);
+	useEffect(() => {
+		if (!hasUnsavedChanges) return;
+		const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+		window.addEventListener("beforeunload", onBeforeUnload);
+		return () => window.removeEventListener("beforeunload", onBeforeUnload);
+	}, [hasUnsavedChanges]);
+
+	useEffect(() => {
+		if (!saved) return;
+		const id = window.setTimeout(() => setSaved(false), SAVED_NOTICE_MS);
+		return () => window.clearTimeout(id);
+	}, [saved]);
+
 	const submit = handleSubmit(async (input) => {
-		setSaved(false);
+				setSaved(false);
 		const result = await onSubmit(input);
 		if (result) {
 			setError(result.field ?? "root", { message: result.error });
 			return;
 		}
+		// Saved values become the new baseline, so the form is clean again.
+		// getValues(), not `input`: input is Zod-transformed ("" → null).
+		reset(getValues());
 		setSaved(true);
-		setTimeout(() => setSaved(false), 2500);
 	});
 
 	async function handleDelete() {
 		if (!onDelete || !confirm("Delete this post? This cannot be undone.")) return;
-		setDeleting(true);
+				setDeleting(true);
 		try {
-			await onDelete();
-		} finally {
+			const error = await onDelete();
+			if (error) {
+				setError("root", { message: error });
+			}
+				} finally {
 			setDeleting(false);
 		}
 	}
@@ -95,9 +132,7 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 					placeholder="post-slug"
 					className={`${inputClass} font-mono text-xs`}
 					{...register("slug", {
-						onChange: () => {
-							slugEdited.current = true;
-						},
+												onChange: () => setSlugEdited(true),
 					})}
 				/>
 				{errors.slug && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.slug.message}</p>}

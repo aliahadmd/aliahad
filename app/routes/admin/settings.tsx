@@ -1,9 +1,11 @@
-import { useState, type ChangeEvent, type ReactNode } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useRevalidator } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Route } from "./+types/settings";
+import { apiRequest } from "~/lib/api-client";
 import { cloudflareContext } from "~/lib/context.server";
+import { listUnusedImages } from "~/lib/data/media.server";
 import { getSettings } from "~/lib/data/settings.server";
 import { getDb } from "~/lib/db.server";
 import {
@@ -11,12 +13,17 @@ import {
 	type SettingsFormValues,
 	type SettingsInput,
 } from "~/lib/schemas";
+import { SAVED_NOTICE_MS } from "~/lib/site";
 import { inputClass, primaryButtonClass } from "~/lib/styles";
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
-	const settings = await getSettings(getDb(env));
-	return { settings };
+		const db = getDb(env);
+	const [settings, unusedImages] = await Promise.all([
+		getSettings(db),
+		listUnusedImages(db, env.STORAGE),
+	]);
+	return { settings, unusedImages };
 }
 
 export function meta() {
@@ -44,18 +51,18 @@ function Field({
 }
 
 export default function Settings({ loaderData }: Route.ComponentProps) {
-	const { settings } = loaderData;
+		const { settings, unusedImages } = loaderData;
 	const revalidator = useRevalidator();
 	const [saved, setSaved] = useState(false);
 	const [uploading, setUploading] = useState(false);
 
 	const {
+				control,
 		formState: { errors, isSubmitting },
 		handleSubmit,
 		register,
 		setError,
-		setValue,
-		watch,
+				setValue,
 	} = useForm<SettingsFormValues, unknown, SettingsInput>({
 		resolver: zodResolver(settingsInputSchema),
 		defaultValues: {
@@ -71,43 +78,43 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 		},
 	});
 
-	const avatarKey = watch("avatarKey");
+	const avatarKey = useWatch({ control, name: "avatarKey" });
+
+	useEffect(() => {
+		if (!saved) return;
+		const id = window.setTimeout(() => setSaved(false), SAVED_NOTICE_MS);
+		return () => window.clearTimeout(id);
+	}, [saved]);
 
 	async function uploadAvatar(event: ChangeEvent<HTMLInputElement>) {
-		const file = event.target.files?.[0];
+		const input = event.target;
+		const file = input.files?.[0];
 		if (!file) return;
 		setUploading(true);
-		try {
-			const formData = new FormData();
-			formData.append("image", file);
-			const res = await fetch("/api/admin/images", { method: "POST", body: formData });
-			if (!res.ok) {
-				const body = (await res.json().catch(() => null)) as { error?: string } | null;
-				setError("root", { message: body?.error ?? "Upload failed" });
-				return;
-			}
-			const { key } = (await res.json()) as { key: string };
-			setValue("avatarKey", key, { shouldDirty: true });
-		} finally {
-			setUploading(false);
-			event.target.value = "";
+		const formData = new FormData();
+		formData.append("image", file);
+		const result = await apiRequest<{ key: string }>("/api/admin/images", {
+			method: "POST",
+			body: formData,
+		});
+		setUploading(false);
+		input.value = "";
+		if (!result.ok) {
+			setError("root", { message: `Upload failed: ${result.error}` });
+			return;
 		}
+		setValue("avatarKey", result.data.key, { shouldDirty: true });
 	}
 
 	const submit = handleSubmit(async (input) => {
 		setSaved(false);
-		const res = await fetch("/api/admin/settings", {
-			method: "PUT",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(input),
-		});
-		if (!res.ok) {
-			setError("root", { message: "Failed to save settings, try again" });
+		const result = await apiRequest("/api/admin/settings", { method: "PUT", json: input });
+		if (!result.ok) {
+			setError("root", { message: `Failed to save settings: ${result.error}` });
 			return;
 		}
 		revalidator.revalidate();
 		setSaved(true);
-		setTimeout(() => setSaved(false), 2500);
 	});
 
 	return (
@@ -231,7 +238,89 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 						<span className="text-sm text-emerald-600 dark:text-emerald-400">Saved ✓</span>
 					)}
 				</div>
-			</form>
+						</form>
+
+			<UnusedMedia
+				// The avatar being edited counts as used even before it is saved
+				images={unusedImages.filter((image) => image.key !== avatarKey)}
+				onChange={() => revalidator.revalidate()}
+			/>
 		</main>
+	);
+}
+
+function formatBytes(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * Uploads nothing references any more (replaced avatars, images removed from
+ * posts). The API re-checks references before deleting, so a stale list can
+ * never remove an image a page still uses.
+ */
+function UnusedMedia({
+	images,
+	onChange,
+}: {
+	images: { key: string; size: number }[];
+	onChange: () => void;
+}) {
+	const [deleting, setDeleting] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(null);
+
+	async function remove(key: string) {
+		if (!confirm("Delete this image permanently?")) return;
+		setDeleting(key);
+		setError(null);
+		const result = await apiRequest(`/api/admin/images/${encodeURIComponent(key)}`, {
+			method: "DELETE",
+		});
+		setDeleting(null);
+		if (!result.ok) {
+			setError(`Failed to delete: ${result.error}`);
+			return;
+		}
+		onChange();
+	}
+
+	return (
+		<section className="mt-12 max-w-lg border-t border-neutral-100 pt-8 dark:border-neutral-800">
+			<h2 className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
+				Unused uploads
+			</h2>
+			<p className="mt-1 text-xs text-neutral-400">
+				Images not referenced by any post, the about text, or the avatar.
+			</p>
+			{error && <p className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+			{images.length === 0 ? (
+				<p className="mt-4 text-sm text-neutral-400">Nothing to clean up.</p>
+			) : (
+				<ul className="mt-4 divide-y divide-neutral-100 dark:divide-neutral-800">
+					{images.map((image) => (
+						<li key={image.key} className="flex items-center gap-3 py-2">
+							<img
+								src={`/images/${image.key}`}
+								alt=""
+								loading="lazy"
+								className="h-10 w-10 rounded object-cover"
+							/>
+							<span className="min-w-0 flex-1 truncate font-mono text-xs text-neutral-500 dark:text-neutral-400">
+								{image.key} · {formatBytes(image.size)}
+							</span>
+							<button
+								type="button"
+								onClick={() => remove(image.key)}
+								disabled={deleting !== null}
+								className="text-sm text-rose-600 hover:text-rose-700 disabled:opacity-50 dark:text-rose-400 dark:hover:text-rose-300"
+							>
+								{deleting === image.key ? "Deleting…" : "Delete"}
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
+		</section>
 	);
 }

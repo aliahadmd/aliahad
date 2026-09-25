@@ -24,7 +24,9 @@ adminAboutRoutes.post("/entries", zValidator("json", aboutEntryInputSchema), asy
 
 // Must be registered before "/entries/:id"
 adminAboutRoutes.put("/entries/reorder", zValidator("json", reorderSchema), async (c) => {
-	await reorderAboutEntries(getDb(c.env), c.req.valid("json").ids);
+	if (!(await reorderAboutEntries(getDb(c.env), c.req.valid("json").ids))) {
+		return c.json({ error: "ids must be distinct entries of one section" }, 400);
+	}
 	return c.json({ ok: true });
 });
 

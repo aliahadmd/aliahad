@@ -52,19 +52,17 @@ export function SiteHeader({
 	settings: Settings;
 	projects: Project[];
 }) {
-	const [open, setOpen] = useState(false);
-	const { pathname } = useLocation();
-
-	// Close the menu whenever navigation happens
-	useEffect(() => {
-		setOpen(false);
-	}, [pathname]);
+		const { pathname } = useLocation();
+	// The menu belongs to the page it was opened on, so any navigation closes it
+	const [openOn, setOpenOn] = useState<string | null>(null);
+	const open = openOn === pathname;
+	const setOpen = (next: boolean) => setOpenOn(next ? pathname : null);
 
 	// Escape closes; lock body scroll while the menu is open
 	useEffect(() => {
 		if (!open) return;
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setOpen(false);
+			if (event.key === "Escape") setOpenOn(null);
 		};
 		document.addEventListener("keydown", onKey);
 		document.body.style.overflow = "hidden";

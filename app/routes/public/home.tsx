@@ -1,45 +1,42 @@
-import { Link } from "react-router";
+import { Link, type MetaDescriptor } from "react-router";
 import type { Route } from "./+types/home";
 import { ProjectGroups } from "~/components/project-groups";
 import { SocialLinks } from "~/components/social-icons";
 import { cloudflareContext } from "~/lib/context.server";
-import { listRecentPublishedPosts } from "~/lib/data/posts.server";
-import { listPublishedProjects } from "~/lib/data/projects.server";
-import { getSettings } from "~/lib/data/settings.server";
+import { listPublishedPostSummaries } from "~/lib/data/posts.server";
 import { getDb } from "~/lib/db.server";
+import { findPublicLayoutData, usePublicLayoutData } from "~/lib/public-layout";
+import { canonicalTags } from "~/lib/seo";
+import { HOME_POST_LIMIT } from "~/lib/site";
 
-export async function loader({ context, request }: Route.LoaderArgs) {
+export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
-	const db = getDb(env);
-	const [settings, posts, projects] = await Promise.all([
-		getSettings(db),
-		listRecentPublishedPosts(db, 5),
-		listPublishedProjects(db),
-	]);
-	return { settings, posts, projects, origin: new URL(request.url).origin };
+	const posts = await listPublishedPostSummaries(getDb(env), HOME_POST_LIMIT);
+	return { posts };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
-	const name = loaderData?.settings.displayName || "Home";
-	const bio = loaderData?.settings.bio ?? "";
-	const tags = [
+export function meta({ matches }: Route.MetaArgs) {
+	const layout = findPublicLayoutData(matches);
+	if (!layout) return [];
+	const { settings, origin } = layout;
+	const name = settings.displayName || new URL(origin).hostname;
+	const tags: MetaDescriptor[] = [
 		{ title: name },
-		{ name: "description", content: bio },
+		{ name: "description", content: settings.bio },
 		{ property: "og:title", content: name },
-		{ property: "og:description", content: bio },
+		{ property: "og:description", content: settings.bio },
 		{ property: "og:type", content: "website" },
+		...canonicalTags(origin, "/"),
 	];
-	if (loaderData?.settings.avatarKey) {
-		tags.push({
-			property: "og:image",
-			content: `${loaderData.origin}/images/${loaderData.settings.avatarKey}`,
-		});
+	if (settings.avatarKey) {
+		tags.push({ property: "og:image", content: `${origin}/images/${settings.avatarKey}` });
 	}
 	return tags;
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-	const { settings, posts, projects } = loaderData;
+	const { posts } = loaderData;
+	const { settings, projects, origin } = usePublicLayoutData();
 	return (
 		<main>
 			{settings.avatarKey && (
@@ -51,7 +48,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 			)}
 
 			<h1 className="editorial-heading mt-8 text-[15px]">
-				{settings.displayName || "Your Name"}
+				{settings.displayName || new URL(origin).hostname}
 			</h1>
 			{settings.bio && (
 				<p className="mt-4 max-w-md text-[17px] font-normal italic leading-relaxed text-neutral-700 dark:text-neutral-300">

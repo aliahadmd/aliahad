@@ -1,19 +1,6 @@
-import type { Project, ProjectAction, ProjectKind } from "../../database/schema";
+import type { Project } from "../../database/schema";
+import { PROJECT_ACTION_LABELS, PROJECT_GROUPS } from "~/lib/labels";
 import { ArrowUpRightIcon } from "./social-icons";
-
-const ACTION_LABELS: Record<ProjectAction, string> = {
-	view: "View",
-	demo: "Demo",
-	"case-study": "Case study",
-	buy: "Buy",
-	subscribe: "Subscribe",
-	download: "Download",
-};
-
-const GROUPS: { kind: ProjectKind; label: string }[] = [
-	{ kind: "product", label: "Products" },
-	{ kind: "work", label: "Selected work" },
-];
 
 function ProjectRow({ project }: { project: Project }) {
 	const content = (
@@ -28,7 +15,7 @@ function ProjectRow({ project }: { project: Project }) {
 			</span>
 			{project.url && (
 				<span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-neutral-400 transition-colors group-hover:text-neutral-700 dark:text-neutral-500 dark:group-hover:text-neutral-300">
-					{project.action ? ACTION_LABELS[project.action] : "View"}
+					{project.action ? PROJECT_ACTION_LABELS[project.action] : "View"}
 					<ArrowUpRightIcon className="h-3 w-3" />
 				</span>
 			)}
@@ -54,7 +41,7 @@ function ProjectRow({ project }: { project: Project }) {
 export function ProjectGroups({ projects }: { projects: Project[] }) {
 	return (
 		<div className="mt-5 space-y-9">
-			{GROUPS.map(({ kind, label }) => {
+			{PROJECT_GROUPS.map(({ kind, label }) => {
 				const groupProjects = projects.filter((project) => project.kind === kind);
 				if (groupProjects.length === 0) return null;
 				return (

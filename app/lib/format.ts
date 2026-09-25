@@ -1,4 +1,6 @@
-const dateFormat = new Intl.DateTimeFormat("en-US", {
+import { SITE_LOCALE } from "./site";
+
+const dateFormat = new Intl.DateTimeFormat(SITE_LOCALE, {
 	month: "short",
 	day: "numeric",
 	year: "numeric",

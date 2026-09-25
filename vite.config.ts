@@ -17,13 +17,15 @@ export default defineConfig({
 			"@hookform/resolvers/zod",
 			"zod",
 			"@mdxeditor/editor",
-			"react-markdown",
-			"remark-gfm",
-			"rehype-raw",
-			"remark-math",
-			"rehype-katex",
+			// Markdown rendering (react-markdown, remark/rehype, KaTeX) is
+			// server-only; mermaid is the one diagram lib the client loads.
 			"mermaid",
 		],
+	},
+	build: {
+		// Never inline fonts as data: URIs — the CSP's font-src 'self' blocks
+		// them (KaTeX's smaller glyph fonts would otherwise silently fail).
+		assetsInlineLimit: (filePath) => (/\.(woff2?|ttf|otf|eot)$/.test(filePath) ? false : undefined),
 	},
 	plugins: [
 		cloudflare({ viteEnvironment: { name: "ssr" } }),

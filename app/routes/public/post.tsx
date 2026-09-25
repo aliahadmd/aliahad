@@ -4,29 +4,36 @@ import { LikeButton } from "~/components/like-button";
 import { PostBody } from "~/components/post-body";
 import { cloudflareContext } from "~/lib/context.server";
 import { getPublishedPostBySlug, getReadNextPosts } from "~/lib/data/posts.server";
-import { getSettings } from "~/lib/data/settings.server";
 import { getDb } from "~/lib/db.server";
 import { formatDate } from "~/lib/format";
+import { renderMarkdown } from "~/lib/markdown.server";
+import { findPublicLayoutData } from "~/lib/public-layout";
+import { canonicalTags } from "~/lib/seo";
+import { READ_NEXT_LIMIT } from "~/lib/site";
 
-export async function loader({ context, params, request }: Route.LoaderArgs) {
+export async function loader({ context, params }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
-	const [settings, post] = await Promise.all([
-		getSettings(db),
+	const [post, readNext] = await Promise.all([
 		getPublishedPostBySlug(db, params.slug),
+		getReadNextPosts(db, params.slug, READ_NEXT_LIMIT),
 	]);
 	if (!post) {
 		throw data("Not found", { status: 404 });
 	}
-	const readNext = await getReadNextPosts(db, post.slug, 3);
-	return { settings, post, readNext, origin: new URL(request.url).origin };
+	// Markdown is rendered here so the pipeline never ships to the browser;
+	// the raw content stays out of the payload.
+	const { content, ...meta } = post;
+	return { post: meta, html: renderMarkdown(content), readNext };
 }
 
-export function meta({ loaderData }: Route.MetaArgs) {
-	if (!loaderData) {
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+	const layout = findPublicLayoutData(matches);
+	if (!loaderData || !layout) {
 		return [{ title: "Not found" }];
 	}
-	const { settings, post, origin } = loaderData;
+	const { post } = loaderData;
+	const { settings, origin } = layout;
 	const title = settings.displayName ? `${post.title} — ${settings.displayName}` : post.title;
 	const description = post.excerpt ?? settings.bio;
 	const tags: MetaDescriptor[] = [
@@ -35,6 +42,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 		{ property: "og:title", content: post.title },
 		{ property: "og:description", content: description },
 		{ property: "og:type", content: "article" },
+		...canonicalTags(origin, `/writing/${encodeURIComponent(post.slug)}`),
 	];
 	if (post.publishedAt) {
 		tags.push({ property: "article:published_time", content: post.publishedAt.toISOString() });
@@ -46,7 +54,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function Post({ loaderData }: Route.ComponentProps) {
-	const { post, readNext } = loaderData;
+	const { post, html, readNext } = loaderData;
 	const published = post.publishedAt ?? post.createdAt;
 	return (
 		<main>
@@ -57,7 +65,7 @@ export default function Post({ loaderData }: Route.ComponentProps) {
 					<LikeButton slug={post.slug} initialCount={post.likesCount} />
 				</div>
 				<div className="mt-10">
-					<PostBody content={post.content} />
+					<PostBody html={html} />
 				</div>
 			</article>
 

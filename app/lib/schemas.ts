@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
 	ABOUT_SECTIONS,
 	PROJECT_ACTIONS,
+	PROJECT_ACTIONS_BY_KIND,
 	PROJECT_KINDS,
 	PROJECT_STATUSES,
 	type ProjectAction,
@@ -35,7 +36,16 @@ export const verifyCodeSchema = requestCodeSchema.extend({
 	code: otpCodeSchema.shape.code,
 });
 
-export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/**
+ * Hyphen-separated runs of lowercase letters (any script), combining marks
+ * and decimal digits, so Bangla/Chinese titles get real slugs. Keep in sync
+ * with SLUG_UNSAFE in ~/lib/slugify.
+ */
+export const slugPattern =
+	/^[\p{Ll}\p{Lo}\p{Lm}\p{M}\p{Nd}]+(?:-[\p{Ll}\p{Lo}\p{Lm}\p{M}\p{Nd}]+)*$/u;
+
+/** Only http(s) links are stored; javascript:, data: etc. are rejected. */
+const webUrl = z.url({ protocol: /^https?$/, error: "Must be a valid http(s) URL" });
 
 /**
  * Empty string (or null) becomes null; anything else must be a valid URL.
@@ -43,7 +53,7 @@ export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * submits already-transformed values, which the API validates again.
  */
 const optionalUrl = z
-	.union([z.null(), z.literal(""), z.url("Must be a valid URL")])
+	.union([z.null(), z.literal(""), webUrl])
 	.transform((value) => value || null);
 
 /** Empty/whitespace-only string (or null) becomes null; idempotent as above. */
@@ -68,14 +78,11 @@ export const postInputSchema = z.object({
 		.trim()
 		.min(1, "Slug is required")
 		.max(200)
-		.regex(slugPattern, "Lowercase letters, numbers and hyphens only"),
+		.regex(slugPattern, "Lowercase letters, numbers and single hyphens only"),
 	excerpt: optionalText(500),
 	content: z.string().max(200_000),
 	status: z.enum(["draft", "published"]),
 });
-
-const WORK_ACTIONS = new Set<ProjectAction>(["view", "demo", "case-study"]);
-const PRODUCT_ACTIONS = new Set<ProjectAction>(["buy", "subscribe", "download"]);
 
 export const projectInputSchema = z
 	.object({
@@ -87,8 +94,8 @@ export const projectInputSchema = z
 		status: z.enum(PROJECT_STATUSES),
 	})
 	.superRefine((project, context) => {
-		const allowedActions = project.kind === "product" ? PRODUCT_ACTIONS : WORK_ACTIONS;
-		if (project.action && !allowedActions.has(project.action)) {
+		const allowedActions: readonly ProjectAction[] = PROJECT_ACTIONS_BY_KIND[project.kind];
+		if (project.action && !allowedActions.includes(project.action)) {
 			context.addIssue({
 				code: "custom",
 				path: ["action"],

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { redirect, useNavigate } from "react-router";
+import { apiRequest } from "~/lib/api-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Route } from "./+types/login";
 import { cloudflareContext } from "~/lib/context.server";
+import { AUTH_CODE_SEND_COOLDOWN_MS } from "~/lib/data/auth.server";
 import {
 	otpCodeSchema,
 	requestCodeSchema,
@@ -18,14 +20,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	if (await isAuthenticated(request, env)) {
 		throw redirect("/admin");
 	}
-	return null;
+	return { resendCooldownSeconds: Math.ceil(AUTH_CODE_SEND_COOLDOWN_MS / 1000) };
 }
 
 export function meta() {
 	return [{ title: "Log in" }];
 }
 
-export default function Login() {
+export default function Login({ loaderData }: Route.ComponentProps) {
+	const { resendCooldownSeconds } = loaderData;
 	const navigate = useNavigate();
 	const [step, setStep] = useState<"email" | "code">("email");
 	const [email, setEmail] = useState("");
@@ -55,37 +58,39 @@ export default function Login() {
 		}
 	}, [codeForm, step]);
 
-	async function sendCode(nextEmail: string): Promise<boolean> {
-		const res = await fetch("/api/auth/request-code", {
+	/** Returns an error message, or null once the request was accepted. */
+	async function sendCode(nextEmail: string): Promise<string | null> {
+		const result = await apiRequest("/api/auth/request-code", {
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ email: nextEmail }),
+			json: { email: nextEmail },
 		});
-		return res.ok;
+		return result.ok ? null : result.error;
 	}
 
 	const requestCode = requestForm.handleSubmit(async (input) => {
 		setMessage(null);
-		if (!(await sendCode(input.email))) {
-			requestForm.setError("root", { message: "Something went wrong, try again" });
+		const error = await sendCode(input.email);
+		if (error) {
+			requestForm.setError("root", { message: error });
 			return;
 		}
 		setEmail(input.email);
 		codeForm.reset({ code: "" });
 		setStep("code");
-		setCooldown(60);
+		setCooldown(resendCooldownSeconds);
 		setMessage("If this email is authorized, a code was sent.");
 	});
 
 	const verifyCode = codeForm.handleSubmit(async ({ code }) => {
 		setMessage(null);
-		const res = await fetch("/api/auth/verify-code", {
+		const result = await apiRequest("/api/auth/verify-code", {
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ email, code }),
+			json: { email, code },
 		});
-		if (!res.ok) {
-			codeForm.setError("code", { message: "Invalid or expired code" });
+		if (!result.ok) {
+			// 401 is the expected "wrong code"; anything else (429, network) says why
+			const message = result.status === 401 ? "Invalid or expired code" : result.error;
+			codeForm.setError("code", { message });
 			return;
 		}
 		navigate("/admin", { replace: true });
@@ -93,11 +98,12 @@ export default function Login() {
 
 	async function resendCode() {
 		setMessage(null);
-		if (!(await sendCode(email))) {
-			codeForm.setError("root", { message: "Something went wrong, try again" });
+		const error = await sendCode(email);
+		if (error) {
+			codeForm.setError("root", { message: error });
 			return;
 		}
-		setCooldown(60);
+		setCooldown(resendCooldownSeconds);
 		setMessage("If this email is authorized, a code was sent.");
 	}
 

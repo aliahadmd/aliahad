@@ -1,6 +1,7 @@
 import { data, Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/post-edit";
 import { PostForm } from "~/components/post-form";
+import { apiRequest } from "~/lib/api-client";
 import { cloudflareContext } from "~/lib/context.server";
 import { getPostById } from "~/lib/data/posts.server";
 import { getDb } from "~/lib/db.server";
@@ -29,26 +30,26 @@ export default function PostEdit({ loaderData }: Route.ComponentProps) {
 	const revalidator = useRevalidator();
 
 	async function save(input: PostInput) {
-		const res = await fetch(`/api/admin/posts/${post.id}`, {
+		const result = await apiRequest(`/api/admin/posts/${post.id}`, {
 			method: "PUT",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(input),
+			json: input,
 		});
-		if (res.status === 409) {
-			return { field: "slug" as const, error: "Slug already in use" };
-		}
-		if (!res.ok) {
-			return { error: "Failed to save the post, try again" };
+		if (!result.ok) {
+			return result.status === 409
+				? { field: "slug" as const, error: "Slug already in use" }
+				: { error: result.error };
 		}
 		revalidator.revalidate();
 		return undefined;
 	}
 
 	async function remove() {
-		const res = await fetch(`/api/admin/posts/${post.id}`, { method: "DELETE" });
-		if (res.ok) {
-			navigate("/admin", { replace: true });
+		const result = await apiRequest(`/api/admin/posts/${post.id}`, { method: "DELETE" });
+		if (!result.ok) {
+			return `Failed to delete the post: ${result.error}`;
 		}
+		navigate("/admin", { replace: true });
+		return undefined;
 	}
 
 	return (

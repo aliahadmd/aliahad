@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import {
 	aboutEntries,
 	settings,
@@ -31,14 +31,18 @@ export function groupAboutEntries(
 	return groups;
 }
 
-export async function createAboutEntry(db: Db, input: AboutEntryInput): Promise<AboutEntry> {
+async function nextSortOrder(db: Db, section: AboutSection): Promise<number> {
 	const [{ maxOrder }] = await db
 		.select({ maxOrder: sql<number>`COALESCE(MAX(${aboutEntries.sortOrder}), -1)` })
 		.from(aboutEntries)
-		.where(eq(aboutEntries.section, input.section));
+		.where(eq(aboutEntries.section, section));
+	return maxOrder + 1;
+}
+
+export async function createAboutEntry(db: Db, input: AboutEntryInput): Promise<AboutEntry> {
 	const [created] = await db
 		.insert(aboutEntries)
-		.values({ ...input, sortOrder: maxOrder + 1 })
+		.values({ ...input, sortOrder: await nextSortOrder(db, input.section) })
 		.returning();
 	return created;
 }
@@ -48,9 +52,20 @@ export async function updateAboutEntry(
 	id: number,
 	input: AboutEntryInput,
 ): Promise<AboutEntry | null> {
+	const [existing] = await db
+		.select({ section: aboutEntries.section, sortOrder: aboutEntries.sortOrder })
+		.from(aboutEntries)
+		.where(eq(aboutEntries.id, id))
+		.limit(1);
+	if (!existing) return null;
+	// Moving to another section appends it there instead of keeping a stale position
+	const sortOrder =
+		existing.section === input.section
+			? existing.sortOrder
+			: await nextSortOrder(db, input.section);
 	const [updated] = await db
 		.update(aboutEntries)
-		.set(input)
+		.set({ ...input, sortOrder })
 		.where(eq(aboutEntries.id, id))
 		.returning();
 	return updated ?? null;
@@ -64,14 +79,35 @@ export async function deleteAboutEntry(db: Db, id: number): Promise<boolean> {
 	return deleted.length > 0;
 }
 
-/** Reorders entries within one section: index in `ids` becomes sortOrder. */
-export async function reorderAboutEntries(db: Db, ids: number[]): Promise<void> {
+/**
+ * Reorders entries within one section: index in `ids` becomes sortOrder.
+ * Returns false (and changes nothing) unless `ids` are distinct, all exist,
+ * and all belong to the same section.
+ */
+export async function reorderAboutEntries(db: Db, ids: number[]): Promise<boolean> {
+	if (new Set(ids).size !== ids.length) return false;
+	const rows = await db
+		.select({ section: aboutEntries.section })
+		.from(aboutEntries)
+		.where(inArray(aboutEntries.id, ids));
+	if (rows.length !== ids.length || new Set(rows.map((row) => row.section)).size !== 1) {
+		return false;
+	}
 	const updates = ids.map((id, index) =>
 		db.update(aboutEntries).set({ sortOrder: index }).where(eq(aboutEntries.id, id)),
 	);
-	if (updates.length > 0) {
-		await db.batch(updates as [(typeof updates)[number], ...typeof updates]);
-	}
+	await db.batch(updates as [(typeof updates)[number], ...typeof updates]);
+	return true;
+}
+
+/** Just the long-form about markdown (the rest of settings comes from the layout). */
+export async function getAboutText(db: Db): Promise<string> {
+	const [row] = await db
+		.select({ about: settings.about })
+		.from(settings)
+		.where(eq(settings.id, 1))
+		.limit(1);
+	return row?.about ?? "";
 }
 
 export async function updateAboutText(db: Db, about: string): Promise<void> {

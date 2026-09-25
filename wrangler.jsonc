@@ -14,7 +14,9 @@
 	"upload_source_maps": true,
 	"vars": {
 		"ADMIN_EMAIL": "ali@aliahad.com",
-		"AUTH_EMAIL_FROM": "noreply@noreply.aliahad.com"
+		"AUTH_EMAIL_FROM": "noreply@noreply.aliahad.com",
+		// Every other host (e.g. www.) is 301-redirected here; unset to disable
+		"CANONICAL_ORIGIN": "https://aliahad.com"
 	},
 	"routes": [
 		{
@@ -38,6 +40,19 @@
 		{
 			"binding": "STORAGE",
 			"bucket_name": "aliahaddotcom-storage"
+		}
+	],
+	// Per-IP limits keyed in workers/api (namespace_id must be unique per account)
+	"ratelimits": [
+		{
+			"name": "AUTH_RATE_LIMITER",
+			"namespace_id": "1001",
+			"simple": { "limit": 10, "period": 60 }
+		},
+		{
+			"name": "LIKE_RATE_LIMITER",
+			"namespace_id": "1002",
+			"simple": { "limit": 30, "period": 60 }
 		}
 	],
 	"send_email": [

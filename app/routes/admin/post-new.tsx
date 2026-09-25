@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router";
 import { PostForm } from "~/components/post-form";
+import { apiRequest } from "~/lib/api-client";
 import type { PostInput } from "~/lib/schemas";
 
 export function meta() {
@@ -10,19 +11,16 @@ export default function PostNew() {
 	const navigate = useNavigate();
 
 	async function create(input: PostInput) {
-		const res = await fetch("/api/admin/posts", {
+		const result = await apiRequest<{ id: number }>("/api/admin/posts", {
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(input),
+			json: input,
 		});
-		if (res.status === 409) {
-			return { field: "slug" as const, error: "Slug already in use" };
+		if (!result.ok) {
+			return result.status === 409
+				? { field: "slug" as const, error: "Slug already in use" }
+				: { error: result.error };
 		}
-		if (!res.ok) {
-			return { error: "Failed to create the post, try again" };
-		}
-		const { id } = (await res.json()) as { id: number };
-		navigate(`/admin/posts/${id}/edit`, { replace: true });
+		navigate(`/admin/posts/${result.data.id}/edit`, { replace: true });
 		return undefined;
 	}
 

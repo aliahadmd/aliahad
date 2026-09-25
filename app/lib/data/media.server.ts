@@ -1,0 +1,47 @@
+import { eq } from "drizzle-orm";
+import { posts, settings } from "../../../database/schema";
+import type { Db } from "../db.server";
+
+/**
+ * Snapshot of every place an uploaded image can be referenced: post bodies
+ * (drafts included), the about markdown, and the avatar. Keys are 16-hex
+ * content hashes, so a substring match cannot produce false positives in
+ * practice.
+ */
+export async function listImageReferences(db: Db) {
+	const [postRows, settingsRows] = await Promise.all([
+		db.select({ content: posts.content }).from(posts),
+		db
+			.select({ about: settings.about, avatarKey: settings.avatarKey })
+			.from(settings)
+			.where(eq(settings.id, 1)),
+	]);
+	const corpus = [
+		...postRows.map((row) => row.content),
+		...settingsRows.map((row) => row.about),
+	].join("\n");
+	const avatarKeys = new Set(settingsRows.map((row) => row.avatarKey).filter(Boolean));
+
+	return {
+		isReferenced: (key: string) => avatarKeys.has(key) || corpus.includes(key),
+	};
+}
+
+export type StoredImage = { key: string; size: number; uploaded: Date };
+
+/** Every object in the media bucket that nothing currently references. */
+export async function listUnusedImages(db: Db, storage: R2Bucket): Promise<StoredImage[]> {
+	const references = await listImageReferences(db);
+	const unused: StoredImage[] = [];
+	let cursor: string | undefined;
+	do {
+		const page = await storage.list({ cursor });
+		for (const object of page.objects) {
+			if (!references.isReferenced(object.key)) {
+				unused.push({ key: object.key, size: object.size, uploaded: object.uploaded });
+			}
+		}
+		cursor = page.truncated ? page.cursor : undefined;
+	} while (cursor);
+	return unused.sort((a, b) => b.uploaded.getTime() - a.uploaded.getTime());
+}

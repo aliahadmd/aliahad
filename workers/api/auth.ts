@@ -2,24 +2,25 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import {
 	AUTH_CODE_MAX_ATTEMPTS,
-	AUTH_CODE_SEND_COOLDOWN_MS,
 	AUTH_CODE_TTL_MS,
+	canSendAuthCode,
+	claimAuthChallengeAttempt,
 	createAuthChallenge,
 	getLatestActiveAuthChallenge,
-	getRecentAuthChallenge,
-	incrementAuthChallengeAttempts,
 	markAuthChallengeUsed,
 } from "../../app/lib/data/auth.server";
 import { getDb } from "../../app/lib/db.server";
 import { requestCodeSchema, verifyCodeSchema } from "../../app/lib/schemas";
 import {
 	clearSessionCookie,
-	createSessionToken,
+	createSession,
 	hashAuthCode,
 	normalizeEmail,
+	revokeSession,
 	sessionCookie,
 	verifyAuthCode,
 } from "../../app/lib/session.server";
+import { clientIp, rateLimit } from "./rate-limit";
 
 export const authRoutes = new Hono<{ Bindings: Env }>();
 
@@ -46,19 +47,21 @@ function logEmailError(error: unknown) {
 	console.error("Auth email send failed:", error);
 }
 
-async function sendAuthCodeEmail(env: Env, code: string) {
+async function sendAuthCodeEmail(env: Env, siteName: string, code: string) {
+	const minutes = Math.round(AUTH_CODE_TTL_MS / 60_000);
+	const expiry = `This code expires in ${minutes} minutes. If you did not request it, you can ignore this email.`;
 	await env.EMAIL.send({
 		to: env.ADMIN_EMAIL,
 		from: env.AUTH_EMAIL_FROM,
-		subject: "Your aliahad.com admin code",
-		text: [
-			`Your aliahad.com admin login code is ${code}.`,
-			"",
-			"This code expires in 10 minutes. If you did not request it, you can ignore this email.",
-		].join("\n"),
-		html: `<p>Your aliahad.com admin login code is <strong>${code}</strong>.</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>`,
+		subject: `Your ${siteName} admin code`,
+		text: [`Your ${siteName} admin login code is ${code}.`, "", expiry].join("\n"),
+		html: `<p>Your ${siteName} admin login code is <strong>${code}</strong>.</p><p>${expiry}</p>`,
 	});
 }
+
+// Per-IP throttle on both endpoints; per-address limits live in the data layer
+authRoutes.use("/request-code", rateLimit("AUTH_RATE_LIMITER"));
+authRoutes.use("/verify-code", rateLimit("AUTH_RATE_LIMITER"));
 
 authRoutes.post("/request-code", zValidator("json", requestCodeSchema), async (c) => {
 	const { email } = c.req.valid("json");
@@ -76,13 +79,9 @@ authRoutes.post("/request-code", zValidator("json", requestCodeSchema), async (c
 	}
 
 	const db = getDb(c.env);
-	const now = Date.now();
-	const recent = await getRecentAuthChallenge(
-		db,
-		adminEmail,
-		new Date(now - AUTH_CODE_SEND_COOLDOWN_MS),
-	);
-	if (recent) {
+	const now = new Date();
+	// Cooldown + hourly cap: silently skip so the response never reveals state
+	if (!(await canSendAuthCode(db, adminEmail, now))) {
 		return c.json({ ok: true });
 	}
 
@@ -91,13 +90,13 @@ authRoutes.post("/request-code", zValidator("json", requestCodeSchema), async (c
 		id: crypto.randomUUID(),
 		email: adminEmail,
 		codeHash: await hashAuthCode(c.env.SESSION_SECRET, adminEmail, code),
-		expiresAt: new Date(now + AUTH_CODE_TTL_MS),
-		requestIp: c.req.header("CF-Connecting-IP") ?? null,
+		expiresAt: new Date(now.getTime() + AUTH_CODE_TTL_MS),
+		requestIp: clientIp(c),
 		userAgent: c.req.header("User-Agent") ?? null,
 	});
 
 	try {
-		await sendAuthCodeEmail(c.env, code);
+		await sendAuthCodeEmail(c.env, new URL(c.req.url).hostname, code);
 	} catch (error) {
 		logEmailError(error);
 	}
@@ -120,31 +119,34 @@ authRoutes.post("/verify-code", zValidator("json", verifyCodeSchema), async (c) 
 	}
 
 	const db = getDb(c.env);
-	const challenge = await getLatestActiveAuthChallenge(db, adminEmail, new Date());
-	if (!challenge || challenge.attempts >= AUTH_CODE_MAX_ATTEMPTS) {
-		if (challenge) {
-			await markAuthChallengeUsed(db, challenge.id);
-		}
+	const now = new Date();
+	const challenge = await getLatestActiveAuthChallenge(db, adminEmail, now);
+	// Reserve the attempt before checking the code so concurrent guesses
+	// cannot exceed AUTH_CODE_MAX_ATTEMPTS
+	const attempts = challenge ? await claimAuthChallengeAttempt(db, challenge.id, now) : null;
+	if (!challenge || attempts === null) {
 		return c.json({ error: "Invalid or expired code" }, 401);
 	}
 
 	const valid = await verifyAuthCode(c.env.SESSION_SECRET, adminEmail, code, challenge.codeHash);
 	if (!valid) {
-		if (challenge.attempts + 1 >= AUTH_CODE_MAX_ATTEMPTS) {
+		if (attempts >= AUTH_CODE_MAX_ATTEMPTS) {
 			await markAuthChallengeUsed(db, challenge.id);
-		} else {
-			await incrementAuthChallengeAttempts(db, challenge);
 		}
 		return c.json({ error: "Invalid or expired code" }, 401);
 	}
 
-	await markAuthChallengeUsed(db, challenge.id);
-	const token = await createSessionToken(c.env.SESSION_SECRET, adminEmail);
+	// Single use: only the request that flips usedAt gets a session
+	if (!(await markAuthChallengeUsed(db, challenge.id))) {
+		return c.json({ error: "Invalid or expired code" }, 401);
+	}
+	const token = await createSession(c.env, adminEmail);
 	c.header("Set-Cookie", sessionCookie(token, c.req.url));
 	return c.json({ ok: true });
 });
 
-authRoutes.post("/logout", (c) => {
+authRoutes.post("/logout", async (c) => {
+	await revokeSession(c.req.raw, c.env);
 	c.header("Set-Cookie", clearSessionCookie(c.req.url));
 	return c.json({ ok: true });
 });

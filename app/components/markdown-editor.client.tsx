@@ -23,18 +23,20 @@ import {
 	UndoRedo,
 } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
+import { apiRequest } from "~/lib/api-client";
 import { useTheme } from "~/lib/theme";
 
 async function uploadImage(image: File): Promise<string> {
 	const formData = new FormData();
 	formData.append("image", image);
-	const res = await fetch("/api/admin/images", { method: "POST", body: formData });
-	if (!res.ok) {
-		const body = (await res.json().catch(() => null)) as { error?: string } | null;
-		throw new Error(body?.error ?? "Upload failed");
+	const result = await apiRequest<{ url: string }>("/api/admin/images", {
+		method: "POST",
+		body: formData,
+	});
+	if (!result.ok) {
+		throw new Error(result.error);
 	}
-	const { url } = (await res.json()) as { url: string };
-	return url;
+	return result.data.url;
 }
 
 export default function MarkdownEditorImpl({

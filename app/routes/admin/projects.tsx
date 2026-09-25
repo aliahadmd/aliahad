@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useRevalidator } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Route } from "./+types/projects";
-import type {
-	Project,
-	ProjectAction,
-	ProjectKind,
-	ProjectStatus,
+import {
+	PROJECT_ACTIONS_BY_KIND,
+	type Project,
+	type ProjectKind,
+	type ProjectStatus,
 } from "../../../database/schema";
+import { apiRequest } from "~/lib/api-client";
 import { cloudflareContext } from "~/lib/context.server";
 import { listAllProjects } from "~/lib/data/projects.server";
 import { getDb } from "~/lib/db.server";
+import { PROJECT_ACTION_LABELS, PROJECT_GROUPS } from "~/lib/labels";
 import {
 	projectInputSchema,
 	type ProjectFormValues,
@@ -29,31 +31,10 @@ export function meta() {
 	return [{ title: "Projects — Admin" }];
 }
 
-const ACTION_OPTIONS: Record<ProjectKind, { value: ProjectAction; label: string }[]> = {
-	product: [
-		{ value: "buy", label: "Buy" },
-		{ value: "subscribe", label: "Subscribe" },
-		{ value: "download", label: "Download" },
-	],
-	work: [
-		{ value: "view", label: "View" },
-		{ value: "demo", label: "Demo" },
-		{ value: "case-study", label: "Case study" },
-	],
-};
-
-const ACTION_LABELS: Record<ProjectAction, string> = {
-	view: "View",
-	demo: "Demo",
-	"case-study": "Case study",
-	buy: "Buy",
-	subscribe: "Subscribe",
-	download: "Download",
-};
-
-const PROJECT_GROUPS: { kind: ProjectKind; label: string }[] = [
-	{ kind: "product", label: "Products" },
-	{ kind: "work", label: "Selected work" },
+/** Type toggle order in the form (group headings come from PROJECT_GROUPS). */
+const KIND_OPTIONS: { value: ProjectKind; label: string }[] = [
+	{ value: "work", label: "Selected work" },
+	{ value: "product", label: "Product" },
 ];
 
 const emptyProject: ProjectFormValues = {
@@ -77,18 +58,18 @@ function ProjectFields({
 	onCancel?: () => void;
 }) {
 	const {
+				control,
 		formState: { errors, isSubmitting },
 		handleSubmit,
 		register,
 		reset,
 		setError,
-		setValue,
-		watch,
+				setValue,
 	} = useForm<ProjectFormValues, unknown, ProjectInput>({
 		resolver: zodResolver(projectInputSchema),
 		defaultValues,
 	});
-	const kind = watch("kind");
+	const kind = useWatch({ control, name: "kind" });
 	const kindField = register("kind");
 
 	const submit = handleSubmit(async (input) => {
@@ -134,10 +115,7 @@ function ProjectFields({
 						Type
 					</legend>
 					<div className="grid h-9 grid-cols-2 rounded-md bg-neutral-100 p-0.5 dark:bg-neutral-900">
-						{([
-							{ value: "work", label: "Selected work" },
-							{ value: "product", label: "Product" },
-						] satisfies { value: ProjectKind; label: string }[]).map((option) => (
+						{KIND_OPTIONS.map((option) => (
 							<label key={option.value} className="cursor-pointer">
 								<input
 									type="radio"
@@ -195,9 +173,9 @@ function ProjectFields({
 					</span>
 					<select className={inputClass} {...register("action")}>
 						<option value="">No action</option>
-						{ACTION_OPTIONS[kind].map((option) => (
-							<option key={option.value} value={option.value}>
-								{option.label}
+						{PROJECT_ACTIONS_BY_KIND[kind].map((action) => (
+							<option key={action} value={action}>
+								{PROJECT_ACTION_LABELS[action]}
 							</option>
 						))}
 					</select>
@@ -247,19 +225,17 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 	const revalidator = useRevalidator();
 	const [editingId, setEditingId] = useState<number | null>(null);
 	const [showAdd, setShowAdd] = useState(false);
+	// Errors from row actions (move/delete) that have no form to show them in
+	const [listError, setListError] = useState<string | null>(null);
 
 	async function request(
 		path: string,
 		method: string,
-		body?: unknown,
+		json?: unknown,
 	): Promise<string | undefined> {
-		const res = await fetch(path, {
-			method,
-			headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-			body: body === undefined ? undefined : JSON.stringify(body),
-		});
-		if (!res.ok) {
-			return "Something went wrong, try again";
+		const result = await apiRequest(path, { method, json });
+		if (!result.ok) {
+			return result.error;
 		}
 		revalidator.revalidate();
 		return undefined;
@@ -270,12 +246,13 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 		const target = index + direction;
 		if (target < 0 || target >= ids.length) return;
 		[ids[index], ids[target]] = [ids[target], ids[index]];
-		await request("/api/admin/projects/reorder", "PUT", { ids });
+		setListError((await request("/api/admin/projects/reorder", "PUT", { ids })) ?? null);
 	}
 
 	async function remove(project: Project) {
 		if (!confirm(`Delete "${project.name}"?`)) return;
-		await request(`/api/admin/projects/${project.id}`, "DELETE");
+		const error = await request(`/api/admin/projects/${project.id}`, "DELETE");
+		setListError(error ? `Failed to delete "${project.name}": ${error}` : null);
 	}
 
 	return (
@@ -292,6 +269,15 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 					</button>
 				)}
 			</div>
+
+			{listError && (
+				<p
+					role="alert"
+					className="mt-4 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-950 dark:text-rose-400"
+				>
+					{listError}
+				</p>
+			)}
 
 			{showAdd && (
 				<div className="mt-6">
@@ -354,7 +340,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 														</p>
 														<p className="mt-0.5 truncate font-mono text-xs text-neutral-400 dark:text-neutral-500">
 															{project.status === "draft" ? "Draft" : "Published"}
-															{project.action ? ` · ${ACTION_LABELS[project.action]}` : ""}
+															{project.action ? ` · ${PROJECT_ACTION_LABELS[project.action]}` : ""}
 															{project.url ? ` · ${project.url}` : ""}
 														</p>
 													</div>

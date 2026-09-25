@@ -57,6 +57,13 @@
       "when": 1784910250008,
       "tag": "0007_categorize-projects",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1790371799513,
+      "tag": "0008_likes-and-sessions",
+      "breakpoints": true
     }
   ]
 }

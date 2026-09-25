@@ -1,15 +1,22 @@
 /**
- * Stateless single-admin session:
- * `session=v2.<base64url payload>.<base64url HMAC-SHA256(secret, payload)>`.
- * The payload carries the authenticated email and expiry, while one-time login
- * codes are stored separately in D1 as HMAC hashes.
+ * Single-admin session:
+ * `session=v3.<base64url payload>.<base64url HMAC-SHA256(secret, payload)>`.
+ * The signed payload carries the session id, email and expiry; the id must
+ * also match a live row in `admin_sessions`, so logout (or a revoked row)
+ * invalidates a token server-side instead of only clearing the cookie.
+ * One-time login codes are stored separately in D1 as HMAC hashes.
  */
+
+import { and, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { adminSessions } from "../../database/schema";
+import { getDb } from "./db.server";
 
 const COOKIE_NAME = "session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 type SessionPayload = {
-	v: 2;
+	v: 3;
+	sid: string;
 	email: string;
 	exp: number;
 };
@@ -52,7 +59,7 @@ function hmacKey(secret: string, usages: KeyUsage[]) {
 	);
 }
 
-async function signHmac(secret: string, message: string): Promise<string> {
+export async function signHmac(secret: string, message: string): Promise<string> {
 	const key = await hmacKey(secret, ["sign"]);
 	const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
 	return base64urlEncode(signature);
@@ -91,43 +98,64 @@ export async function verifyAuthCode(
 	return verifyHmac(secret, `auth-code:${normalizeEmail(email)}:${code}`, codeHash);
 }
 
-export async function createSessionToken(secret: string, email: string): Promise<string> {
-	const payload: SessionPayload = {
-		v: 2,
-		email: normalizeEmail(email),
-		exp: Date.now() + SESSION_TTL_SECONDS * 1000,
-	};
+async function signSessionPayload(secret: string, payload: SessionPayload): Promise<string> {
 	const payloadValue = base64urlEncode(new TextEncoder().encode(JSON.stringify(payload)));
 	const signature = await signHmac(secret, payloadValue);
-	return `v2.${payloadValue}.${signature}`;
+	return `v3.${payloadValue}.${signature}`;
 }
 
-export async function verifySessionToken(
+/** Returns the signed payload, or null if the token is malformed, forged or expired. */
+async function readSessionToken(
 	token: string,
 	secret: string,
 	adminEmail: string,
-): Promise<boolean> {
+): Promise<SessionPayload | null> {
 	const [version, payloadValue, signature] = token.split(".");
-	if (version !== "v2" || !payloadValue || !signature) return false;
-	if (!(await verifyHmac(secret, payloadValue, signature))) return false;
+	if (version !== "v3" || !payloadValue || !signature) return null;
+	if (!(await verifyHmac(secret, payloadValue, signature))) return null;
 
 	const payloadBytes = base64urlDecode(payloadValue);
-	if (!payloadBytes) return false;
+	if (!payloadBytes) return null;
 	let payload: SessionPayload;
 	try {
 		payload = JSON.parse(new TextDecoder().decode(payloadBytes)) as SessionPayload;
 	} catch {
-		return false;
+		return null;
 	}
 
-	return (
-		payload.v === 2 &&
+	const valid =
+		payload.v === 3 &&
+		typeof payload.sid === "string" &&
 		typeof payload.email === "string" &&
 		payload.email === normalizeEmail(adminEmail) &&
 		typeof payload.exp === "number" &&
 		Number.isFinite(payload.exp) &&
-		payload.exp > Date.now()
-	);
+		payload.exp > Date.now();
+	return valid ? payload : null;
+}
+
+/** Records a new session in D1 and returns its signed cookie token. */
+export async function createSession(env: Env, email: string): Promise<string> {
+	const db = getDb(env);
+	const now = new Date();
+	const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000);
+	const payload: SessionPayload = {
+		v: 3,
+		sid: crypto.randomUUID(),
+		email: normalizeEmail(email),
+		exp: expiresAt.getTime(),
+	};
+	// Sessions table cleanup rides along with each login
+	await db
+		.delete(adminSessions)
+		.where(or(isNotNull(adminSessions.revokedAt), lt(adminSessions.expiresAt, now)));
+	await db.insert(adminSessions).values({
+		id: payload.sid,
+		email: payload.email,
+		createdAt: now,
+		expiresAt,
+	});
+	return signSessionPayload(env.SESSION_SECRET, payload);
 }
 
 function cookieAttributes(requestUrl: string, maxAge: number): string {
@@ -153,8 +181,35 @@ function getCookie(header: string | null, name: string): string | null {
 	return null;
 }
 
-export async function isAuthenticated(request: Request, env: Env): Promise<boolean> {
+async function getSessionPayload(request: Request, env: Env): Promise<SessionPayload | null> {
 	const token = getCookie(request.headers.get("Cookie"), COOKIE_NAME);
-	if (!token || !env.SESSION_SECRET || !env.ADMIN_EMAIL) return false;
-	return verifySessionToken(token, env.SESSION_SECRET, env.ADMIN_EMAIL);
+	if (!token || !env.SESSION_SECRET || !env.ADMIN_EMAIL) return null;
+	return readSessionToken(token, env.SESSION_SECRET, env.ADMIN_EMAIL);
+}
+
+export async function isAuthenticated(request: Request, env: Env): Promise<boolean> {
+	const payload = await getSessionPayload(request, env);
+	if (!payload) return false;
+	const rows = await getDb(env)
+		.select({ id: adminSessions.id })
+		.from(adminSessions)
+		.where(
+			and(
+				eq(adminSessions.id, payload.sid),
+				isNull(adminSessions.revokedAt),
+				gt(adminSessions.expiresAt, new Date()),
+			),
+		)
+		.limit(1);
+	return rows.length > 0;
+}
+
+/** Revokes the session carried by the request's cookie, if any. */
+export async function revokeSession(request: Request, env: Env): Promise<void> {
+	const payload = await getSessionPayload(request, env);
+	if (!payload) return;
+	await getDb(env)
+		.update(adminSessions)
+		.set({ revokedAt: new Date() })
+		.where(eq(adminSessions.id, payload.sid));
 }

@@ -1,56 +1,57 @@
-import ReactMarkdown, { type Components } from "react-markdown";
-import rehypeKatex from "rehype-katex";
-import rehypeRaw from "rehype-raw";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import { MermaidDiagram } from "./mermaid-diagram";
+import { useEffect, useRef } from "react";
+import { useTheme } from "~/lib/theme";
 import "katex/dist/katex.min.css";
 
-function isMermaidPre(node: { children?: unknown[] } | undefined): boolean {
-	const child = node?.children?.[0] as
-		| { type?: string; properties?: { className?: unknown } }
-		| undefined;
-	const className = child?.type === "element" ? child.properties?.className : undefined;
-	return Array.isArray(className) && className.includes("language-mermaid");
-}
+// Mirrors MERMAID_CLASS in ~/lib/markdown.server (not importable client-side)
+const MERMAID_SELECTOR = ".mermaid-diagram[data-source]";
 
-const components: Components = {
-	// Unwrap <pre> around mermaid blocks so the diagram isn't styled as code
-	pre({ node, children, ...rest }) {
-		if (isMermaidPre(node)) {
-			return <>{children}</>;
-		}
-		return <pre {...rest}>{children}</pre>;
-	},
-	// node is destructured only to keep it off the DOM element
-	code({ node: _node, className, children, ...rest }) {
-		if (/\blanguage-mermaid\b/.test(className ?? "")) {
-			return <MermaidDiagram code={String(children).replace(/\n$/, "")} />;
-		}
-		return (
-			<code className={className} {...rest}>
-				{children}
-			</code>
-		);
-	},
-};
+let renderCount = 0;
 
 /**
- * rehype-raw is safe here: content is authored solely by the site admin, and
- * MDXEditor serializes resized images as raw <img> HTML inside the markdown.
- * remark-math + rehype-katex render $…$ / $$…$$ math on the server; mermaid
- * code blocks become client-rendered diagrams.
+ * Renders markdown that the loader already turned into HTML with
+ * renderMarkdown(). Only Mermaid needs the browser: after hydration each
+ * placeholder is upgraded to an SVG, and re-rendered when the theme changes.
  */
-export function PostBody({ content }: { content: string }) {
+export function PostBody({ html }: { html: string }) {
+	const ref = useRef<HTMLDivElement>(null);
+	const { resolvedTheme } = useTheme();
+
+	useEffect(() => {
+		const blocks = ref.current?.querySelectorAll<HTMLElement>(MERMAID_SELECTOR);
+		if (!blocks?.length) return;
+		let cancelled = false;
+		(async () => {
+			const mermaid = (await import("mermaid")).default;
+			mermaid.initialize({
+				startOnLoad: false,
+				securityLevel: "strict",
+				// Throw on bad input instead of drawing Mermaid's error graphic
+				suppressErrorRendering: true,
+				theme: resolvedTheme === "dark" ? "dark" : "default",
+			});
+			for (const block of blocks) {
+				const source = block.dataset.source ?? "";
+				try {
+					const { svg } = await mermaid.render(`mermaid-${++renderCount}`, source);
+					if (cancelled) return;
+					block.innerHTML = svg;
+					block.classList.add("my-6", "flex", "justify-center", "overflow-x-auto");
+				} catch (error) {
+					// Invalid diagram source: keep showing the code fallback
+					console.warn("Mermaid:", error);
+				}
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [html, resolvedTheme]);
+
 	return (
-		<div className="prose prose-neutral max-w-none prose-headings:font-semibold prose-a:underline-offset-4 dark:prose-invert">
-			<ReactMarkdown
-				remarkPlugins={[remarkGfm, remarkMath]}
-				rehypePlugins={[rehypeRaw, rehypeKatex]}
-				components={components}
-			>
-				{content}
-			</ReactMarkdown>
-		</div>
+		<div
+			ref={ref}
+			className="prose prose-neutral max-w-none prose-headings:font-semibold prose-a:underline-offset-4 dark:prose-invert [&_.mermaid-diagram_svg]:h-auto [&_.mermaid-diagram_svg]:max-w-full"
+			dangerouslySetInnerHTML={{ __html: html }}
+		/>
 	);
 }

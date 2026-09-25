@@ -1,4 +1,5 @@
-import { lazy, Suspense, useSyncExternalStore } from "react";
+import { lazy, Suspense } from "react";
+import { useHydrated } from "~/lib/use-hydrated";
 
 // .client.tsx modules are excluded from the server bundle, and the lazy
 // factory never runs during SSR because rendering is gated on hydration.
@@ -10,15 +11,6 @@ const Editor = lazy(async () => {
 	await import("prismjs");
 	return import("./markdown-editor.client");
 });
-
-const noopSubscribe = () => () => {};
-function useHydrated() {
-	return useSyncExternalStore(
-		noopSubscribe,
-		() => true,
-		() => false,
-	);
-}
 
 export function MarkdownEditor(props: {
 	markdown: string;

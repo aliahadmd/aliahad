@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const posts = sqliteTable("posts", {
 	id: integer("id").primaryKey({ autoIncrement: true }),
@@ -31,6 +31,12 @@ export const PROJECT_ACTIONS = [
 	"download",
 ] as const;
 export type ProjectAction = (typeof PROJECT_ACTIONS)[number];
+
+/** Which call-to-action verbs each project kind may use. */
+export const PROJECT_ACTIONS_BY_KIND = {
+	product: ["buy", "subscribe", "download"],
+	work: ["view", "demo", "case-study"],
+} as const satisfies Record<ProjectKind, readonly ProjectAction[]>;
 
 export const PROJECT_STATUSES = ["draft", "published"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -77,6 +83,33 @@ export const authChallenges = sqliteTable("auth_challenges", {
 		.$defaultFn(() => new Date()),
 });
 
+/** One row per (post, visitor) so a visitor can like a post only once. */
+export const postLikes = sqliteTable(
+	"post_likes",
+	{
+		postId: integer("post_id")
+			.notNull()
+			.references(() => posts.id, { onDelete: "cascade" }),
+		// HMAC of the visitor IP; the raw address is never stored
+		visitorHash: text("visitor_hash").notNull(),
+		createdAt: integer("created_at", { mode: "timestamp" })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(table) => [primaryKey({ columns: [table.postId, table.visitorHash] })],
+);
+
+/** Server-side record of each admin session so logout can revoke it. */
+export const adminSessions = sqliteTable("admin_sessions", {
+	id: text("id").primaryKey(),
+	email: text("email").notNull(),
+	createdAt: integer("created_at", { mode: "timestamp" })
+		.notNull()
+		.$defaultFn(() => new Date()),
+	expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+	revokedAt: integer("revoked_at", { mode: "timestamp" }),
+});
+
 export const ABOUT_SECTIONS = ["work", "education", "skills", "awards", "languages"] as const;
 export type AboutSection = (typeof ABOUT_SECTIONS)[number];
 
@@ -97,3 +130,4 @@ export type Project = typeof projects.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
 export type AuthChallenge = typeof authChallenges.$inferSelect;
 export type AboutEntry = typeof aboutEntries.$inferSelect;
+export type AdminSession = typeof adminSessions.$inferSelect;
