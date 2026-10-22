@@ -3,7 +3,7 @@ import type { Route } from "./+types/home";
 import { ProjectGroups } from "~/components/project-groups";
 import { SocialLinks } from "~/components/social-icons";
 import { cloudflareContext } from "~/lib/context.server";
-import { listPublishedPostSummaries } from "~/lib/data/posts.server";
+import { listFeaturedPostSummaries, listPublishedPostSummaries } from "~/lib/data/posts.server";
 import { getDb } from "~/lib/db.server";
 import { findPublicLayoutData, usePublicLayoutData } from "~/lib/public-layout";
 import { canonicalTags } from "~/lib/seo";
@@ -11,8 +11,14 @@ import { HOME_POST_LIMIT } from "~/lib/site";
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
-	const posts = await listPublishedPostSummaries(getDb(env), HOME_POST_LIMIT);
-	return { posts };
+		const db = getDb(env);
+	// Admin-picked posts lead the page; until any are featured, fall back to
+	// the latest few so the home page never loses its writing section.
+	const featured = await listFeaturedPostSummaries(db);
+	if (featured.length > 0) {
+		return { posts: featured, featured: true };
+	}
+	return { posts: await listPublishedPostSummaries(db, HOME_POST_LIMIT), featured: false };
 }
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -35,7 +41,7 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-	const { posts } = loaderData;
+		const { posts, featured } = loaderData;
 	const { settings, projects, origin } = usePublicLayoutData();
 	return (
 		<main>
@@ -73,7 +79,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 						to="/writing"
 						className="editorial-label group inline-flex items-center gap-1 text-sm text-neutral-400 transition-colors hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
 					>
-						Writing
+												{featured ? "Featured writing" : "Writing"}
 						<span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
 							›
 						</span>

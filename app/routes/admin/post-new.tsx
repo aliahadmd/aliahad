@@ -30,7 +30,14 @@ export default function PostNew() {
 			<div className="mt-6">
 				<PostForm
 					autoSlug
-					defaultValues={{ title: "", slug: "", excerpt: "", content: "", status: "draft" }}
+					defaultValues={{
+						title: "",
+						slug: "",
+						excerpt: "",
+						content: "",
+						status: "draft",
+						featured: false,
+					}}
 					submitLabel="Create post"
 					onSubmit={create}
 				/>

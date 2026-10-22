@@ -76,6 +76,7 @@ export default function PostEdit({ loaderData }: Route.ComponentProps) {
 						excerpt: post.excerpt ?? "",
 						content: post.content,
 						status: post.status,
+						featured: post.featured,
 					}}
 					submitLabel="Save changes"
 					onSubmit={save}

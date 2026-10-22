@@ -157,6 +157,16 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 				/>
 			</div>
 
+			<label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+				<input
+					type="checkbox"
+					className="h-4 w-4 rounded border-neutral-300 accent-neutral-900 dark:border-neutral-700 dark:accent-neutral-100"
+					{...register("featured")}
+				/>
+				Feature on the home page
+				<span className="text-xs text-neutral-400">(shown once published)</span>
+			</label>
+
 			<div className="flex items-center justify-between border-t border-neutral-100 pt-5 dark:border-neutral-800">
 				<div className="flex items-center gap-3">
 					<select

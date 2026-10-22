@@ -16,7 +16,9 @@ export const posts = sqliteTable("posts", {
 	updatedAt: integer("updated_at", { mode: "timestamp" })
 		.notNull()
 		.$defaultFn(() => new Date()),
-	likesCount: integer("likes_count").notNull().default(0),
+		likesCount: integer("likes_count").notNull().default(0),
+	// Listed on the home page (when published)
+	featured: integer("featured", { mode: "boolean" }).notNull().default(false),
 });
 
 export const PROJECT_KINDS = ["product", "work"] as const;

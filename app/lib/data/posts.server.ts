@@ -25,6 +25,15 @@ export async function listPublishedPostSummaries(db: Db, limit?: number): Promis
 	return limit === undefined ? query : query.limit(limit);
 }
 
+/** Published posts the admin chose to feature on the home page, newest first. */
+export async function listFeaturedPostSummaries(db: Db): Promise<PostSummary[]> {
+	return db
+		.select(postSummaryColumns)
+		.from(posts)
+		.where(and(eq(posts.status, "published"), eq(posts.featured, true)))
+		.orderBy(desc(posts.publishedAt), desc(posts.id));
+}
+
 /** Full rows (with content) for the RSS feed. */
 export async function listRecentPublishedPosts(db: Db, limit: number): Promise<Post[]> {
 	return db
@@ -92,6 +101,16 @@ export async function updatePost(db: Db, id: number, input: PostInput): Promise<
 		.where(eq(posts.id, id))
 		.returning();
 	return updated ?? null;
+}
+
+/** Toggles home-page featuring without touching updatedAt (not a content edit). */
+export async function setPostFeatured(db: Db, id: number, featured: boolean): Promise<boolean> {
+	const updated = await db
+		.update(posts)
+		.set({ featured })
+		.where(eq(posts.id, id))
+		.returning({ id: posts.id });
+	return updated.length > 0;
 }
 
 export async function deletePost(db: Db, id: number): Promise<boolean> {

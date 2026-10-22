@@ -81,7 +81,12 @@ export const postInputSchema = z.object({
 		.regex(slugPattern, "Lowercase letters, numbers and single hyphens only"),
 	excerpt: optionalText(500),
 	content: z.string().max(200_000),
-	status: z.enum(["draft", "published"]),
+		status: z.enum(["draft", "published"]),
+	featured: z.boolean(),
+});
+
+export const postFeaturedSchema = z.object({
+	featured: z.boolean(),
 });
 
 export const projectInputSchema = z

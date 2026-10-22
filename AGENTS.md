@@ -80,7 +80,8 @@ app/lib/theme.tsx            light/dark/system ThemeProvider (useSyncExternalSto
 app/components/              SiteHeader (nav/menu), PostBody (server HTML + Mermaid), MarkdownEditor (MDXEditor), forms, icons
 ```
 
-Content model: `posts` (slug, markdown, draft/published, likes), `post_likes`
+Content model: `posts` (slug, markdown, draft/published, likes, `featured` →
+listed on the home page; falls back to the latest posts when none are), `post_likes`
 (one row per post + HMAC'd visitor IP; dedupes likes), `projects`
 (name, tagline, optional external URL + action, product/work kind,
 draft/published, manual order), `settings` (single row, id=1: profile, avatar
