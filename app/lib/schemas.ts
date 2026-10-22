@@ -7,6 +7,7 @@ import {
 	PROJECT_STATUSES,
 	type ProjectAction,
 } from "../../database/schema";
+import { isStoredContent, MAX_CONTENT_JSON_LENGTH, type StoredContent } from "./editor/format";
 
 /**
  * Shared validation: react-hook-form (zodResolver) on the client and
@@ -71,6 +72,13 @@ const optionalProjectAction = z
 	.union([z.enum(PROJECT_ACTIONS), z.literal(""), z.null()])
 	.transform((value) => value || null);
 
+const storedContentSchema = z
+	.custom<StoredContent>(isStoredContent, "Invalid document")
+	.refine(
+		(value) => JSON.stringify(value).length <= MAX_CONTENT_JSON_LENGTH,
+		"The post is too large to save",
+	);
+
 export const postInputSchema = z.object({
 	title: z.string().trim().min(1, "Title is required").max(200),
 	slug: z
@@ -80,8 +88,11 @@ export const postInputSchema = z.object({
 		.max(200)
 		.regex(slugPattern, "Lowercase letters, numbers and single hyphens only"),
 	excerpt: optionalText(500),
+	// Markdown export of the document (summaries, backups); see posts.content
 	content: z.string().max(200_000),
-		status: z.enum(["draft", "published"]),
+	// The editor document itself; null only for legacy markdown-only saves
+	contentJson: storedContentSchema.nullable(),
+	status: z.enum(["draft", "published"]),
 	featured: z.boolean(),
 });
 

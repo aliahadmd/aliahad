@@ -75,12 +75,17 @@ export async function getReadNextPosts(
 		.limit(limit);
 }
 
+/** PostInput → column values (the document is stored as JSON text). */
+function postColumns({ contentJson, ...input }: PostInput) {
+	return { ...input, contentJson: contentJson ? JSON.stringify(contentJson) : null };
+}
+
 export async function createPost(db: Db, input: PostInput): Promise<Post> {
 	const now = new Date();
 	const [created] = await db
 		.insert(posts)
 		.values({
-			...input,
+			...postColumns(input),
 			publishedAt: input.status === "published" ? now : null,
 			createdAt: now,
 			updatedAt: now,
@@ -97,7 +102,7 @@ export async function updatePost(db: Db, id: number, input: PostInput): Promise<
 		input.status === "published" ? (existing.publishedAt ?? new Date()) : existing.publishedAt;
 	const [updated] = await db
 		.update(posts)
-		.set({ ...input, publishedAt, updatedAt: new Date() })
+				.set({ ...postColumns(input), publishedAt, updatedAt: new Date() })
 		.where(eq(posts.id, id))
 		.returning();
 	return updated ?? null;

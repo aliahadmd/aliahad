@@ -6,7 +6,7 @@ import { cloudflareContext } from "~/lib/context.server";
 import { getPublishedPostBySlug, getReadNextPosts } from "~/lib/data/posts.server";
 import { getDb } from "~/lib/db.server";
 import { formatDate } from "~/lib/format";
-import { renderMarkdown } from "~/lib/markdown.server";
+import { renderPostHtml } from "~/lib/editor/render.server";
 import { findPublicLayoutData } from "~/lib/public-layout";
 import { canonicalTags } from "~/lib/seo";
 import { READ_NEXT_LIMIT } from "~/lib/site";
@@ -23,8 +23,8 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 	}
 	// Markdown is rendered here so the pipeline never ships to the browser;
 	// the raw content stays out of the payload.
-	const { content, ...meta } = post;
-	return { post: meta, html: renderMarkdown(content), readNext };
+		const { content, contentJson, ...meta } = post;
+	return { post: meta, html: await renderPostHtml({ content, contentJson }), readNext };
 }
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {

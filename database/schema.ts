@@ -4,7 +4,13 @@ export const posts = sqliteTable("posts", {
 	id: integer("id").primaryKey({ autoIncrement: true }),
 	slug: text("slug").notNull().unique(),
 	title: text("title").notNull(),
+	// Markdown. For editor-authored posts this is a derived export (RSS
+	// summaries, media-reference scans, a readable backup); `contentJson` is
+	// the source of truth. Legacy posts have only this.
 	content: text("content").notNull().default(""),
+	// Tiptap document as `{ version, doc }` (~/lib/editor/extensions); null for
+	// legacy markdown-only posts, which convert on their next save.
+	contentJson: text("content_json"),
 	excerpt: text("excerpt"),
 	status: text("status", { enum: ["draft", "published"] })
 		.notNull()

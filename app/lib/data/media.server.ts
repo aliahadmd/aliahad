@@ -10,14 +10,14 @@ import type { Db } from "../db.server";
  */
 export async function listImageReferences(db: Db) {
 	const [postRows, settingsRows] = await Promise.all([
-		db.select({ content: posts.content }).from(posts),
+				db.select({ content: posts.content, contentJson: posts.contentJson }).from(posts),
 		db
 			.select({ about: settings.about, avatarKey: settings.avatarKey })
 			.from(settings)
 			.where(eq(settings.id, 1)),
 	]);
 	const corpus = [
-		...postRows.map((row) => row.content),
+				...postRows.flatMap((row) => [row.content, row.contentJson ?? ""]),
 		...settingsRows.map((row) => row.about),
 	].join("\n");
 	const avatarKeys = new Set(settingsRows.map((row) => row.avatarKey).filter(Boolean));

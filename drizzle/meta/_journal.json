@@ -78,6 +78,13 @@
       "when": 1792685732077,
       "tag": "0010_project-featured",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1792688195278,
+      "tag": "0011_post-content-json",
+      "breakpoints": true
     }
   ]
 }

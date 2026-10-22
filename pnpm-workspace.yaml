@@ -11,3 +11,8 @@ allowBuilds:
 # dev-server request forgery). Force a patched esbuild until drizzle-kit drops it.
 overrides:
   "@esbuild-kit/core-utils>esbuild": "^0.25.0"
+  # rehype-katex / remark-math still pin katex 0.16 (GHSA fixed in 0.18.2)
+  "katex": "^0.18.2"
+  # @tailwindcss/typography pins postcss-selector-parser 6 (fix only in 7.1.6);
+  # it only parses our own build-time CSS, verified identical prose output
+  "@tailwindcss/typography>postcss-selector-parser": "^7.1.6"

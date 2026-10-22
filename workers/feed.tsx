@@ -1,4 +1,5 @@
-import { renderMarkdown } from "../app/lib/markdown.server";
+import { documentPlainText, parseStoredContent } from "../app/lib/editor/format";
+import { renderPostHtml } from "../app/lib/editor/render.server";
 import { SITE_LOCALE } from "../app/lib/site";
 import type { Post, Settings } from "../database/schema";
 
@@ -22,6 +23,17 @@ const SUMMARY_MAX_LENGTH = 240;
  * is syntax (line prefixes, paired emphasis, fences, math), so hyphens,
  * underscores and dollar signs inside ordinary words survive.
  */
+/** Editor posts summarize from document text; legacy posts from their markdown. */
+function summarizePost(post: Post): string {
+	const stored = parseStoredContent(post.contentJson);
+	return stored ? truncateSummary(documentPlainText(stored.doc)) : summarizeMarkdown(post.content);
+}
+
+function truncateSummary(summary: string): string {
+	if (summary.length <= SUMMARY_MAX_LENGTH) return summary;
+	return `${summary.slice(0, SUMMARY_MAX_LENGTH - 3).trimEnd()}...`;
+}
+
 function summarizeMarkdown(markdown: string): string {
 	const summary = markdown
 		.replace(/^(```|~~~)[\s\S]*?^\1\s*$/gm, " ") // fenced code blocks
@@ -36,12 +48,10 @@ function summarizeMarkdown(markdown: string): string {
 		.replace(/`([^`]*)`/g, "$1") // inline code
 		.replace(/\s+/g, " ")
 		.trim();
-
-	if (summary.length <= SUMMARY_MAX_LENGTH) return summary;
-	return `${summary.slice(0, SUMMARY_MAX_LENGTH - 3).trimEnd()}...`;
+	return truncateSummary(summary);
 }
 
-export function renderRssFeed({
+export async function renderRssFeed({
 	origin,
 	posts,
 	settings,
@@ -49,7 +59,7 @@ export function renderRssFeed({
 	origin: string;
 	posts: Post[];
 	settings: Settings;
-}): string {
+}): Promise<string> {
 	const siteOrigin = new URL(origin).origin;
 	const displayName = settings.displayName.trim() || new URL(siteOrigin).hostname;
 	const feedTitle = `${displayName} - Writing`;
@@ -60,11 +70,12 @@ export function renderRssFeed({
 		return !latest || post.updatedAt > latest ? post.updatedAt : latest;
 	}, null);
 
-	const items = posts.map((post) => {
+	const items = await Promise.all(
+		posts.map(async (post) => {
 		const postUrl = new URL(`/writing/${encodeURIComponent(post.slug)}`, siteOrigin).href;
 		const publishedAt = post.publishedAt ?? post.createdAt;
-		const excerpt = post.excerpt?.trim() || summarizeMarkdown(post.content) || post.title;
-		const content = `<article>${renderMarkdown(post.content, { absoluteOrigin: siteOrigin })}</article>`;
+				const excerpt = post.excerpt?.trim() || summarizePost(post) || post.title;
+		const content = `<article>${await renderPostHtml(post, { absoluteOrigin: siteOrigin })}</article>`;
 
 		return [
 			"<item>",
@@ -77,7 +88,7 @@ export function renderRssFeed({
 			`<content:encoded><![CDATA[${escapeCdata(content)}]]></content:encoded>`,
 			"</item>",
 		].join("\n");
-	});
+	}));
 
 	return [
 		'<?xml version="1.0" encoding="UTF-8"?>',

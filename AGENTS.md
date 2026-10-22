@@ -38,9 +38,13 @@ Cloudflare Email Service. Production secret: `SESSION_SECRET`.
 - All mutations are client calls to `/api/*` (`workers/api/*`) through
   `apiRequest` (`app/lib/api-client.ts`, never throws — surface its `error`),
   validated with the same Zod schemas the forms use.
-- Markdown is rendered to HTML **on the server** (`renderMarkdown` in
-  `app/lib/markdown.server.tsx`) inside loaders and the RSS feed; the browser
-  only receives HTML (`PostBody`) and lazily upgrades Mermaid blocks.
+- Post bodies are **Tiptap JSON** (`posts.content_json`, `{ version, doc }`,
+  see `app/lib/editor/format.ts`) rendered to HTML **on the server** by
+  `renderPostHtml` (`app/lib/editor/render.server.ts`: Tiptap static
+  renderer + Shiki + KaTeX) in loaders and the RSS feed. Legacy posts with
+  `content_json` null fall back to `renderMarkdown`
+  (`app/lib/markdown.server.tsx`, also still used for the About intro). The
+  browser only receives HTML (`PostBody`) and lazily upgrades Mermaid blocks.
 - `workers/app.ts` is the Worker entry: a first middleware 301s
   `www.<CANONICAL_ORIGIN>` to the canonical host and adds `nosniff` + HSTS to
   every response; then Hono handles `/api` (JSON, incl. auth
@@ -65,7 +69,10 @@ app/routes/admin/            login, layout (auth middleware), dashboard, post-ne
 app/lib/db.server.ts         Drizzle client factory (getDb(env))
 app/lib/context.server.ts    cloudflareContext (env + ctx for loaders)
 app/lib/session.server.ts    Signed session cookie backed by admin_sessions + OTP hashing; shared by Hono AND RR middleware
-app/lib/markdown.server.tsx  The one markdown pipeline (GFM, KaTeX, raw HTML) → HTML string
+app/lib/editor/extensions.ts Tiptap content schema shared by editor + server renderer (+ CODE_LANGUAGES)
+app/lib/editor/format.ts     Stored document format/version (Tiptap-free; used by schemas.ts)
+app/lib/editor/render.server.ts  JSON → HTML (static renderer, Shiki, KaTeX, URL allowlist); renderPostHtml
+app/lib/markdown.server.tsx  Legacy markdown pipeline (GFM, KaTeX, raw HTML) → HTML string
 app/lib/api-client.ts        apiRequest(): browser fetch wrapper for /api (network + HTTP errors as values)
 app/lib/public-layout.ts     usePublicLayoutData()/findPublicLayoutData(): settings+projects+origin loaded once by the public layout
 app/lib/site.ts              Site constants (locale, list limits, notice timing)
@@ -78,10 +85,12 @@ app/lib/format.ts            UTC-pinned date formatting (hydration-safe)
 app/lib/slugify.ts           Title → slug helper (Unicode-aware; Latin diacritics folded)
 app/lib/data/*.server.ts     All D1 queries (Drizzle); media.server.ts finds unreferenced R2 images
 app/lib/theme.tsx            light/dark/system ThemeProvider (useSyncExternalStore) + pre-hydration script
+app/components/post-editor/  Notion-style block editor (Tiptap): slash menu, drag handle, bubble toolbar, image paste/drop upload
 app/components/              SiteHeader (nav/menu), AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid), MarkdownEditor (MDXEditor), forms, icons
 ```
 
-Content model: `posts` (slug, markdown, draft/published, likes, `featured` →
+Content model: `posts` (slug, `content_json` document + derived markdown
+`content`, draft/published, likes, `featured` →
 listed on the home page; falls back to the latest posts when none are), `post_likes`
 (one row per post + HMAC'd visitor IP; dedupes likes), `projects`
 (name, tagline, optional external URL + action, product/work kind,
@@ -195,6 +204,23 @@ read current values before writing production data.
    breaks `pnpm typecheck`). Secrets absent from `wrangler.jsonc`
    (`SESSION_SECRET`) are declared in `workers/env.d.ts`, which survives
    regeneration.
+
+12. **Tiptap content schema = render contract.** Every node/mark in
+   `contentExtensions()` must render correctly through
+   `renderDocumentToHtml`; anything carrying a URL or raw markup gets an
+   explicit `nodeMapping`/`markMapping` (see image, link). The editor may
+   only *extend* nodes (node views), never change names/attrs, or stored
+   documents stop rendering. Changing the format means bumping
+   `CONTENT_FORMAT_VERSION` and handling the old shape in
+   `parseStoredContent`.
+13. **Math commands read stale state inside chains:** `insertInlineMath` /
+   `insertBlockMath` default to `editor.state.selection`, not the chain's
+   transaction — always pass `pos` explicitly after `deleteRange`.
+14. **pnpm 12 (rc) can write an importer entry without its peer suffix**
+   (e.g. `version: 3.32.0` instead of `3.32.0(@tiptap/core…)`), leaving a
+   dangling `node_modules` symlink. If a freshly added package "can't be
+   found", compare its importer entry in `pnpm-lock.yaml` with its snapshot
+   key.
 
 ## Ship checklist
 

@@ -63,7 +63,7 @@ seoRoutes.get("/feed.xml", async (c) => {
 		getSettings(db),
 		listRecentPublishedPosts(db, FEED_POST_LIMIT),
 	]);
-	const xml = renderRssFeed({ origin, posts, settings });
+	const xml = await renderRssFeed({ origin, posts, settings });
 
 	return c.body(xml, 200, {
 		"Content-Type": "application/rss+xml; charset=utf-8",

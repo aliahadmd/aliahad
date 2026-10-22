@@ -1,0 +1,311 @@
+import { DragHandle } from "@tiptap/extension-drag-handle-react";
+import { Placeholder } from "@tiptap/extensions";
+import { Markdown } from "@tiptap/markdown";
+import {
+	EditorContent,
+	NodeViewContent,
+	NodeViewWrapper,
+	ReactNodeViewRenderer,
+	useEditor,
+	useEditorState,
+	type Editor,
+	type ReactNodeViewProps,
+} from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
+import { useId, useState } from "react";
+import { CODE_LANGUAGES, contentExtensions, normalizeCodeLanguage } from "~/lib/editor/extensions";
+// The editor renders math with KaTeX too; without its CSS the MathML fallback shows
+import "katex/dist/katex.min.css";
+import { storedContent, type StoredContent } from "~/lib/editor/format";
+import { MathEditing } from "./math-editing";
+import { ImageUpload, insertUploadedImages, type UploadState } from "./image-upload";
+import { SlashCommand } from "./slash-command";
+
+export type PostEditorHandle = {
+	/** Markdown export of the current document (stored alongside the JSON). */
+	getMarkdown: () => string;
+};
+
+export type PostEditorProps = {
+	/** The stored document, or null for a legacy markdown-only post */
+	initialContent: StoredContent | null;
+	/** Legacy markdown, converted into the editor when initialContent is null */
+	legacyMarkdown: string;
+		onChange: (content: StoredContent) => void;
+	onReady?: (handle: PostEditorHandle) => void;
+		/**
+	 * The document as loaded, and again after any change the editor makes on
+	 * its own (markdown import, the trailing paragraph plugin…), so the form
+	 * treats those as the clean baseline rather than as edits.
+	 */
+	onNormalized?: (content: StoredContent) => void;
+};
+
+/** Code blocks get a language picker; the schema (and server render) is unchanged. */
+function CodeBlockView({ node, updateAttributes }: ReactNodeViewProps) {
+		const language = normalizeCodeLanguage(node.attrs.language);
+	return (
+		<NodeViewWrapper className="editor-code-block">
+			<select
+				contentEditable={false}
+								value={language}
+				onChange={(event) => updateAttributes({ language: event.target.value })}
+				aria-label="Code language"
+				className="editor-code-language"
+			>
+				{Object.entries(CODE_LANGUAGES).map(([value, label]) => (
+					<option key={value} value={value}>
+						{label}
+					</option>
+				))}
+			</select>
+			<pre>
+				<NodeViewContent<"code"> as="code" />
+			</pre>
+		</NodeViewWrapper>
+	);
+}
+
+const markButtons = [
+	{ name: "bold", label: "B", title: "Bold (⌘B)", className: "font-bold" },
+	{ name: "italic", label: "i", title: "Italic (⌘I)", className: "italic font-serif" },
+	{ name: "underline", label: "U", title: "Underline (⌘U)", className: "underline" },
+	{ name: "strike", label: "S", title: "Strikethrough", className: "line-through" },
+	{ name: "code", label: "</>", title: "Inline code (⌘E)", className: "font-mono text-[11px]" },
+	{ name: "highlight", label: "H", title: "Highlight", className: "bg-amber-200/70 px-0.5 dark:bg-amber-500/30" },
+] as const;
+
+type MarkName = (typeof markButtons)[number]["name"];
+
+function toggleMark(editor: Editor, name: MarkName) {
+	const chain = editor.chain().focus();
+	const commands = {
+		bold: () => chain.toggleBold(),
+		italic: () => chain.toggleItalic(),
+		underline: () => chain.toggleUnderline(),
+		strike: () => chain.toggleStrike(),
+		code: () => chain.toggleCode(),
+		highlight: () => chain.toggleHighlight(),
+	};
+	commands[name]().run();
+}
+
+/** Floating toolbar for the current text selection (marks + link). */
+function SelectionToolbar({ editor }: { editor: Editor }) {
+	const active = useEditorState({
+		editor,
+		selector: ({ editor: current }) => ({
+			marks: Object.fromEntries(markButtons.map(({ name }) => [name, current.isActive(name)])) as Record<
+				MarkName,
+				boolean
+			>,
+			link: current.isActive("link"),
+			href: String(current.getAttributes("link").href ?? ""),
+		}),
+	});
+	const [linkDraft, setLinkDraft] = useState<string | null>(null);
+
+	function applyLink() {
+		const href = (linkDraft ?? "").trim();
+		const chain = editor.chain().focus().extendMarkRange("link");
+		if (href) chain.setLink({ href }).run();
+		else chain.unsetLink().run();
+		setLinkDraft(null);
+	}
+
+	return (
+		<BubbleMenu
+			editor={editor}
+			// Text selections only: not inside code blocks, not on atoms like images
+			shouldShow={({ editor: current, from, to }) =>
+				from !== to && !current.isActive("codeBlock") && !current.isActive("image")
+			}
+			className="editor-popover flex items-center gap-0.5 p-1"
+		>
+			{linkDraft === null ? (
+				<>
+					{markButtons.map(({ name, label, title, className }) => (
+						<button
+							key={name}
+							type="button"
+							title={title}
+							aria-label={title}
+							aria-pressed={active.marks[name]}
+							onMouseDown={(event) => event.preventDefault()}
+							onClick={() => toggleMark(editor, name)}
+							className={`editor-tool ${active.marks[name] ? "is-active" : ""}`}
+						>
+							<span className={className}>{label}</span>
+						</button>
+					))}
+					<span className="mx-0.5 h-5 w-px bg-neutral-200 dark:bg-neutral-700" aria-hidden="true" />
+					<button
+						type="button"
+						title="Link (⌘K)"
+						aria-label="Link"
+						aria-pressed={active.link}
+						onMouseDown={(event) => event.preventDefault()}
+						onClick={() => setLinkDraft(active.href)}
+						className={`editor-tool px-2 text-xs ${active.link ? "is-active" : ""}`}
+					>
+						Link
+					</button>
+				</>
+			) : (
+				<form
+					onSubmit={(event) => {
+						event.preventDefault();
+						applyLink();
+					}}
+					className="flex items-center gap-1"
+				>
+					<input
+						autoFocus
+						type="url"
+						value={linkDraft}
+						onChange={(event) => setLinkDraft(event.target.value)}
+						onKeyDown={(event) => {
+							if (event.key === "Escape") {
+								event.preventDefault();
+								setLinkDraft(null);
+								editor.commands.focus();
+							}
+						}}
+						placeholder="https://… (empty removes)"
+						aria-label="Link URL"
+						className="w-56 rounded bg-transparent px-2 py-1 text-sm outline-none"
+					/>
+					<button type="submit" className="editor-tool px-2 text-xs">
+						Apply
+					</button>
+				</form>
+			)}
+		</BubbleMenu>
+	);
+}
+
+/**
+ * The drag handle's "+": opens the "/" menu on a new line under the block the
+ * handle sits beside (found from the handle's on-screen position).
+ */
+function addBlockBelow(editor: Editor, handle: HTMLElement) {
+	const rect = handle.getBoundingClientRect();
+	const editorRect = editor.view.dom.getBoundingClientRect();
+	const hit = editor.view.posAtCoords({ left: editorRect.left + 8, top: rect.top + rect.height / 2 });
+	if (!hit) return;
+	const $pos = editor.state.doc.resolve(hit.pos);
+	// End of the top-level block containing the hit
+	const after = $pos.depth > 0 ? $pos.after(1) : hit.pos;
+	editor
+		.chain()
+		.insertContentAt(after, { type: "paragraph", content: [{ type: "text", text: "/" }] })
+		.focus(after + 2)
+		.run();
+}
+
+export default function PostEditor({
+	initialContent,
+	legacyMarkdown,
+		onChange,
+	onReady,
+		onNormalized,
+}: PostEditorProps) {
+	const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
+	const fileInputId = useId();
+	const editor = useEditor({
+		// Rendered client-side only (behind the hydration gate)
+		immediatelyRender: false,
+		extensions: [
+			...contentExtensions({
+				extendCodeBlock: (base) =>
+					base.extend({
+						addNodeView() {
+							return ReactNodeViewRenderer(CodeBlockView);
+						},
+					}),
+			}),
+			Markdown,
+			MathEditing,
+			Placeholder.configure({
+				placeholder: ({ node }) =>
+					node.type.name === "heading" ? `Heading ${node.attrs.level}` : "Type '/' for commands…",
+			}),
+			SlashCommand.configure({ pickImages: () => document.getElementById(fileInputId)?.click() }),
+			ImageUpload.configure({ onStateChange: setUpload }),
+		],
+		...(initialContent
+			? { content: initialContent.doc }
+			: { content: legacyMarkdown, contentType: "markdown" as const }),
+		editorProps: {
+			attributes: {
+				"aria-label": "Post content",
+				class:
+					"prose prose-neutral max-w-none min-h-[60vh] pb-24 focus:outline-none dark:prose-invert prose-headings:font-semibold",
+			},
+		},
+						onCreate: ({ editor: created }) => {
+			onReady?.({ getMarkdown: () => created.getMarkdown() });
+			onNormalized?.(storedContent(created.getJSON()));
+		},
+		onUpdate: ({ editor: updated, transaction }) => {
+			const content = storedContent(updated.getJSON());
+			// A doc change that came only from appended transactions (plugins
+			// normalizing the document) is not an edit by the author
+			if (transaction.docChanged) onChange(content);
+			else onNormalized?.(content);
+		},
+	});
+
+	if (!editor) return null;
+
+	return (
+		<div className="post-editor relative">
+			<DragHandle editor={editor} className="editor-drag-handle">
+				<button
+					type="button"
+					aria-label="Add block below"
+					title="Add block below"
+					onClick={(event) => addBlockBelow(editor, event.currentTarget)}
+					className="editor-handle-button"
+				>
+					<svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
+						<path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+					</svg>
+				</button>
+				<span className="editor-handle-button cursor-grab" title="Drag to move" aria-hidden="true">
+					<svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
+						{[4, 8, 12].flatMap((y) =>
+							[6, 10].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.1" fill="currentColor" />),
+						)}
+					</svg>
+				</span>
+			</DragHandle>
+
+			<SelectionToolbar editor={editor} />
+			<EditorContent editor={editor} />
+
+			<input
+				id={fileInputId}
+				type="file"
+				accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+				multiple
+				hidden
+				onChange={(event) => {
+					const files = [...(event.target.files ?? [])];
+					event.target.value = "";
+					if (files.length > 0) void insertUploadedImages(editor, files, setUpload);
+				}}
+			/>
+
+			{(upload.pending > 0 || upload.error) && (
+				<p
+					role="status"
+					className={`mt-2 text-xs ${upload.error ? "text-rose-600 dark:text-rose-400" : "text-neutral-500"}`}
+				>
+					{upload.error ??
+						`Uploading ${upload.pending} image${upload.pending === 1 ? "" : "s"}…`}
+				</p>
+			)}
+		</div>
+	);
+}

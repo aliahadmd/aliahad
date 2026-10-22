@@ -2,6 +2,7 @@ import { data, Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/post-edit";
 import { PostForm } from "~/components/post-form";
 import { apiRequest } from "~/lib/api-client";
+import { parseStoredContent } from "~/lib/editor/format";
 import { cloudflareContext } from "~/lib/context.server";
 import { getPostById } from "~/lib/data/posts.server";
 import { getDb } from "~/lib/db.server";
@@ -55,7 +56,7 @@ export default function PostEdit({ loaderData }: Route.ComponentProps) {
 	return (
 		<main>
 			<div className="flex items-center justify-between">
-				<h1 className="text-lg font-bold">Edit post</h1>
+				<h1 className="text-sm text-neutral-400 dark:text-neutral-500">Edit post</h1>
 				{post.status === "published" && (
 					<Link
 						to={`/writing/${post.slug}`}
@@ -75,6 +76,7 @@ export default function PostEdit({ loaderData }: Route.ComponentProps) {
 						slug: post.slug,
 						excerpt: post.excerpt ?? "",
 						content: post.content,
+						contentJson: parseStoredContent(post.contentJson),
 						status: post.status,
 						featured: post.featured,
 					}}

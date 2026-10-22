@@ -26,7 +26,7 @@ export default function PostNew() {
 
 	return (
 		<main>
-			<h1 className="text-lg font-bold">New post</h1>
+			<h1 className="text-sm text-neutral-400 dark:text-neutral-500">New post</h1>
 			<div className="mt-6">
 				<PostForm
 					autoSlug
@@ -35,6 +35,7 @@ export default function PostNew() {
 						slug: "",
 						excerpt: "",
 						content: "",
+						contentJson: null,
 						status: "draft",
 						featured: false,
 					}}

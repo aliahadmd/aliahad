@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useBlocker } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { PostEditor, type PostEditorHandle } from "~/components/post-editor";
 import { postInputSchema, type PostFormValues, type PostInput } from "~/lib/schemas";
 import { slugify } from "~/lib/slugify";
 import { SAVED_NOTICE_MS } from "~/lib/site";
-import { inputClass, primaryButtonClass } from "~/lib/styles";
-import { MarkdownEditor } from "./markdown-editor";
+import { primaryButtonClass } from "~/lib/styles";
 
 export type PostSubmitResult = { error: string; field?: "slug" } | undefined;
 
@@ -22,25 +22,39 @@ type PostFormProps = {
 
 const UNSAVED_WARNING = "You have unsaved changes. Leave without saving?";
 
+const propertyLabelClass = "w-24 shrink-0 pt-1.5 text-xs text-neutral-400 dark:text-neutral-500";
+const propertyInputClass =
+	"w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 focus:border-neutral-200 focus:bg-white focus:outline-none dark:text-neutral-300 dark:hover:bg-neutral-900 dark:focus:border-neutral-800 dark:focus:bg-neutral-950";
+const fieldErrorClass = "mt-1 px-2 text-xs text-rose-600 dark:text-rose-400";
+
+/**
+ * Notion-style post page: a large title, a compact property list (slug,
+ * excerpt, featured), the block editor, and a sticky save bar.
+ */
 export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDelete }: PostFormProps) {
 	const {
 		control,
 		formState: { errors, isDirty, isSubmitting },
+		getFieldState,
 		getValues,
 		handleSubmit,
 		register,
-		reset,
+				reset,
+		resetField,
 		setError,
-				setValue,
+		setValue,
 	} = useForm<PostFormValues, unknown, PostInput>({
 		resolver: zodResolver(postInputSchema),
 		defaultValues,
 	});
+	// Set once the editor mounts; used to export markdown at save time
+	const [editorHandle, setEditorHandle] = useState<PostEditorHandle | null>(null);
+	const formRef = useRef<HTMLFormElement>(null);
 
-		const [slugEdited, setSlugEdited] = useState(!autoSlug);
+	const [slugEdited, setSlugEdited] = useState(!autoSlug);
 	const title = useWatch({ control, name: "title" });
 	useEffect(() => {
-				if (!slugEdited) {
+		if (!slugEdited) {
 			setValue("slug", slugify(title ?? ""), { shouldValidate: false });
 		}
 	}, [slugEdited, title, setValue]);
@@ -48,7 +62,7 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 	const [saved, setSaved] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 
-		// Guard unsaved edits: in-app navigation via useBlocker, tab close/reload
+	// Guard unsaved edits: in-app navigation via useBlocker, tab close/reload
 	// via beforeunload. Saving (create redirects) and deleting navigate away
 	// on purpose, so they never block.
 	const hasUnsavedChanges = isDirty && !isSubmitting && !deleting;
@@ -74,118 +88,173 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 		return () => window.clearTimeout(id);
 	}, [saved]);
 
+	// ⌘S / Ctrl+S saves instead of opening the browser's "Save page" dialog
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => {
+			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+				event.preventDefault();
+				formRef.current?.requestSubmit();
+			}
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
+
 	const submit = handleSubmit(async (input) => {
-				setSaved(false);
-		const result = await onSubmit(input);
+		setSaved(false);
+		// The markdown export is derived at save time (cheap to skip per keystroke)
+		const content = editorHandle?.getMarkdown() ?? input.content;
+		const result = await onSubmit({ ...input, content });
 		if (result) {
 			setError(result.field ?? "root", { message: result.error });
 			return;
 		}
 		// Saved values become the new baseline, so the form is clean again.
 		// getValues(), not `input`: input is Zod-transformed ("" → null).
-		reset(getValues());
+		reset({ ...getValues(), content });
 		setSaved(true);
 	});
 
 	async function handleDelete() {
 		if (!onDelete || !confirm("Delete this post? This cannot be undone.")) return;
-				setDeleting(true);
+		setDeleting(true);
 		try {
 			const error = await onDelete();
 			if (error) {
 				setError("root", { message: error });
 			}
-				} finally {
+		} finally {
 			setDeleting(false);
 		}
 	}
 
 	return (
-		<form onSubmit={submit} className="flex flex-col gap-5">
+		<form ref={formRef} onSubmit={submit} className="flex flex-col">
 			{errors.root && (
-				<p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-950 dark:text-rose-400">
+				<p
+					role="alert"
+					className="mb-4 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-950 dark:text-rose-400"
+				>
 					{errors.root.message}
 				</p>
 			)}
 
-			<div>
-				<label htmlFor="post-title" className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
-					Title
-				</label>
-				<input
-					id="post-title"
-					type="text"
-					placeholder="Post title"
-					className={`${inputClass} text-base font-medium`}
-					{...register("title")}
-				/>
-				{errors.title && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.title.message}</p>}
+			<textarea
+				rows={1}
+				placeholder="Untitled"
+				aria-label="Title"
+				// A title is one line: Enter moves on instead of adding a newline
+				onKeyDown={(event) => {
+					if (event.key === "Enter") event.preventDefault();
+				}}
+				className="field-sizing-content resize-none border-0 bg-transparent p-0 text-3xl font-semibold italic leading-tight text-neutral-900 placeholder:text-neutral-300 focus:outline-none md:text-4xl dark:text-neutral-100 dark:placeholder:text-neutral-700"
+				{...register("title")}
+			/>
+			{errors.title && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.title.message}</p>}
+
+			<div className="mt-5 flex flex-col gap-1 border-b border-neutral-100 pb-5 dark:border-neutral-800">
+				<div className="flex items-start gap-2">
+					<label htmlFor="post-slug" className={propertyLabelClass}>
+						URL
+					</label>
+					<div className="min-w-0 flex-1">
+						<div className="flex items-center">
+							<span className="pl-2 font-mono text-xs text-neutral-400">/writing/</span>
+							<input
+								id="post-slug"
+								type="text"
+								placeholder="post-slug"
+								className={`${propertyInputClass} pl-0.5 font-mono text-xs`}
+								{...register("slug", { onChange: () => setSlugEdited(true) })}
+							/>
+						</div>
+						{errors.slug && <p className={fieldErrorClass}>{errors.slug.message}</p>}
+					</div>
+				</div>
+				<div className="flex items-start gap-2">
+					<label htmlFor="post-excerpt" className={propertyLabelClass}>
+						Excerpt
+					</label>
+					<div className="min-w-0 flex-1">
+						<textarea
+							id="post-excerpt"
+							rows={1}
+							placeholder="One or two sentences for search engines and link previews"
+							className={`${propertyInputClass} field-sizing-content resize-none`}
+							{...register("excerpt")}
+						/>
+						{errors.excerpt && <p className={fieldErrorClass}>{errors.excerpt.message}</p>}
+					</div>
+				</div>
+				<div className="flex items-center gap-2">
+					<label htmlFor="post-featured" className={`${propertyLabelClass} pt-0`}>
+						Featured
+					</label>
+					<label className="flex cursor-pointer items-center gap-2 px-2 py-1 text-sm text-neutral-600 dark:text-neutral-400">
+						<input
+							id="post-featured"
+							type="checkbox"
+							className="h-4 w-4 rounded border-neutral-300 accent-neutral-900 dark:border-neutral-700 dark:accent-neutral-100"
+							{...register("featured")}
+						/>
+						Show on the home page
+						<span className="text-xs text-neutral-400">(once published)</span>
+					</label>
+				</div>
 			</div>
 
-			<div>
-				<label htmlFor="post-slug" className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
-					Slug
-				</label>
-				<input
-					id="post-slug"
-					type="text"
-					placeholder="post-slug"
-					className={`${inputClass} font-mono text-xs`}
-					{...register("slug", {
-												onChange: () => setSlugEdited(true),
-					})}
-				/>
-				{errors.slug && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.slug.message}</p>}
-			</div>
+						{!autoSlug && defaultValues.contentJson === null && (
+				<p className="mt-4 rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
+					Written with the old editor and converted for editing. It keeps rendering as before
+					until you save, then switches to the new format.
+				</p>
+			)}
 
-			<div>
-				<label htmlFor="post-excerpt" className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
-					Excerpt <span className="font-normal text-neutral-400">(optional, used for SEO)</span>
-				</label>
-				<textarea id="post-excerpt" rows={2} className={inputClass} {...register("excerpt")} />
-				{errors.excerpt && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.excerpt.message}</p>}
-			</div>
-
-			<div>
-				<span className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">Content</span>
+			<div className="mt-6">
 				<Controller
 					control={control}
-					name="content"
+					name="contentJson"
 					render={({ field }) => (
-						<MarkdownEditor markdown={defaultValues.content} onChange={field.onChange} />
+						<PostEditor
+							initialContent={defaultValues.contentJson}
+							legacyMarkdown={defaultValues.content}
+							onChange={field.onChange}
+							onReady={setEditorHandle}
+							// Editor-made changes (markdown import, trailing paragraph)
+							// become the clean baseline while there are no real edits;
+							// after that they're just part of the pending changes
+							onNormalized={(content) => {
+								if (getFieldState("contentJson").isDirty) {
+									setValue("contentJson", content, { shouldDirty: true });
+								} else {
+									resetField("contentJson", { defaultValue: content });
+								}
+							}}
+						/>
 					)}
 				/>
 			</div>
 
-			<label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
-				<input
-					type="checkbox"
-					className="h-4 w-4 rounded border-neutral-300 accent-neutral-900 dark:border-neutral-700 dark:accent-neutral-100"
-					{...register("featured")}
-				/>
-				Feature on the home page
-				<span className="text-xs text-neutral-400">(shown once published)</span>
-			</label>
-
-			<div className="flex items-center justify-between border-t border-neutral-100 pt-5 dark:border-neutral-800">
+			<div className="sticky bottom-0 z-20 -mx-6 mt-4 flex items-center justify-between gap-3 border-t border-neutral-100 bg-white/90 px-6 py-3 backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-950/90">
 				<div className="flex items-center gap-3">
 					<select
+						aria-label="Status"
 						className="rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
 						{...register("status")}
 					>
 						<option value="draft">Draft</option>
 						<option value="published">Published</option>
 					</select>
-					<button
-						type="submit"
-						disabled={isSubmitting}
-						className={`${primaryButtonClass} px-4 py-2`}
-					>
+					<button type="submit" disabled={isSubmitting} className={`${primaryButtonClass} px-4 py-2`}>
 						{isSubmitting ? "Saving…" : submitLabel}
 					</button>
-					{saved && (
-						<span className="text-sm text-emerald-600 dark:text-emerald-400">Saved ✓</span>
-					)}
+					<span className="hidden text-xs text-neutral-400 sm:inline" aria-live="polite">
+						{saved ? (
+							<span className="text-emerald-600 dark:text-emerald-400">Saved ✓</span>
+						) : isDirty ? (
+							"Unsaved changes · ⌘S"
+						) : null}
+					</span>
 				</div>
 				{onDelete && (
 					<button
@@ -194,7 +263,7 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 						disabled={deleting}
 						className="text-sm font-medium text-rose-600 hover:text-rose-700 disabled:opacity-50 dark:text-rose-400 dark:hover:text-rose-300"
 					>
-						{deleting ? "Deleting…" : "Delete post"}
+						{deleting ? "Deleting…" : "Delete"}
 					</button>
 				)}
 			</div>
