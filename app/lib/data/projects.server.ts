@@ -50,6 +50,16 @@ export async function updateProject(db: Db, id: number, input: ProjectInput): Pr
 	return updated ?? null;
 }
 
+/** Toggles home-page featuring without changing the project's position. */
+export async function setProjectFeatured(db: Db, id: number, featured: boolean): Promise<boolean> {
+	const updated = await db
+		.update(projects)
+		.set({ featured })
+		.where(eq(projects.id, id))
+		.returning({ id: projects.id });
+	return updated.length > 0;
+}
+
 export async function deleteProject(db: Db, id: number): Promise<boolean> {
 	const deleted = await db.delete(projects).where(eq(projects.id, id)).returning({ id: projects.id });
 	return deleted.length > 0;

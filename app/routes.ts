@@ -6,6 +6,8 @@ export default [
 		route("about", "routes/public/about.tsx"),
 		route("writing", "routes/public/writing.tsx"),
 		route("writing/:slug", "routes/public/post.tsx"),
+		route("products", "routes/public/products.tsx"),
+		route("work", "routes/public/work.tsx"),
 	]),
 	...prefix("admin", [
 		route("login", "routes/admin/login.tsx"),

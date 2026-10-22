@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { createPost, deletePost, setPostFeatured, updatePost } from "../../app/lib/data/posts.server";
 import { getDb } from "../../app/lib/db.server";
-import { postFeaturedSchema, postInputSchema } from "../../app/lib/schemas";
+import { featuredToggleSchema, postInputSchema } from "../../app/lib/schemas";
 
 function isUniqueConstraintError(err: unknown): boolean {
 	const message =
@@ -45,7 +45,7 @@ adminPostRoutes.put("/:id", zValidator("json", postInputSchema), async (c) => {
 	}
 });
 
-adminPostRoutes.put("/:id/featured", zValidator("json", postFeaturedSchema), async (c) => {
+adminPostRoutes.put("/:id/featured", zValidator("json", featuredToggleSchema), async (c) => {
 	const id = Number(c.req.param("id"));
 	if (!Number.isInteger(id)) {
 		return c.json({ error: "Invalid id" }, 400);

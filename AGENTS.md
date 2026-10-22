@@ -60,7 +60,7 @@ workers/feed.tsx             RSS renderer (renderMarkdown with absolute URLs)
 database/schema.ts           Drizzle schema (posts, post_likes, projects, settings, about_entries, auth_challenges, admin_sessions)
 drizzle/                     Generated + custom seed migrations (committed)
 app/routes.ts                Route config (public layout + admin layout)
-app/routes/public/           home, about, writing, post (+ layout with SiteHeader)
+app/routes/public/           home, about, writing, post, products + work (archives; + layout with SiteHeader)
 app/routes/admin/            login, layout (auth middleware), dashboard, post-new/edit, projects, about, settings
 app/lib/db.server.ts         Drizzle client factory (getDb(env))
 app/lib/context.server.ts    cloudflareContext (env + ctx for loaders)
@@ -69,7 +69,8 @@ app/lib/markdown.server.tsx  The one markdown pipeline (GFM, KaTeX, raw HTML) �
 app/lib/api-client.ts        apiRequest(): browser fetch wrapper for /api (network + HTTP errors as values)
 app/lib/public-layout.ts     usePublicLayoutData()/findPublicLayoutData(): settings+projects+origin loaded once by the public layout
 app/lib/site.ts              Site constants (locale, list limits, notice timing)
-app/lib/labels.ts            Display labels shared by public + admin (project actions/groups, about sections)
+app/lib/labels.ts            Display labels shared by public + admin (project actions, PROJECT_GROUPS = kind/label/path, about sections)
+app/lib/project-groups.ts    projectGroup()/projectGroupMeta() for the /products and /work archive pages
 app/lib/seo.ts               canonical + og:url meta tags
 app/lib/storage.ts           localStorage helpers that never throw
 app/lib/schemas.ts           Zod schemas shared client + server
@@ -77,14 +78,15 @@ app/lib/format.ts            UTC-pinned date formatting (hydration-safe)
 app/lib/slugify.ts           Title → slug helper (Unicode-aware; Latin diacritics folded)
 app/lib/data/*.server.ts     All D1 queries (Drizzle); media.server.ts finds unreferenced R2 images
 app/lib/theme.tsx            light/dark/system ThemeProvider (useSyncExternalStore) + pre-hydration script
-app/components/              SiteHeader (nav/menu), PostBody (server HTML + Mermaid), MarkdownEditor (MDXEditor), forms, icons
+app/components/              SiteHeader (nav/menu), AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid), MarkdownEditor (MDXEditor), forms, icons
 ```
 
 Content model: `posts` (slug, markdown, draft/published, likes, `featured` →
 listed on the home page; falls back to the latest posts when none are), `post_likes`
 (one row per post + HMAC'd visitor IP; dedupes likes), `projects`
 (name, tagline, optional external URL + action, product/work kind,
-draft/published, manual order), `settings` (single row, id=1: profile, avatar
+draft/published, manual order, `featured` → on the home page; every published
+item is listed on `/products` or `/work`), `settings` (single row, id=1: profile, avatar
 R2 key, social URLs, contact email, long-form about markdown), `about_entries`
 (section: work/education/skills/awards/languages), `auth_challenges` (hashed
 one-time admin login codes, kept 24h so the hourly send cap can count them),
@@ -128,6 +130,9 @@ read current values before writing production data.
   `middleware` export in `app/routes/admin/layout.tsx`. OTP attempts are
   claimed with a single atomic `UPDATE … RETURNING` before the code is
   checked — never go back to read-then-increment (parallel guesses bypass it).
+- Home-page sections follow one pattern: a static heading (never a link),
+  featured items (or the first few as a fallback until any are featured), then
+  a separate "All … →" link to the archive page.
 - Public child routes must not re-query settings/projects: read them via
   `~/lib/public-layout` (components) or `findPublicLayoutData(matches)` (meta),
   and add `canonicalTags()` to every public page's meta.

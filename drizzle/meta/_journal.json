@@ -71,6 +71,13 @@
       "when": 1792684896160,
       "tag": "0009_post-featured",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1792685732077,
+      "tag": "0010_project-featured",
+      "breakpoints": true
     }
   ]
 }

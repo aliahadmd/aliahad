@@ -52,7 +52,9 @@ export const projects = sqliteTable("projects", {
 	kind: text("kind", { enum: PROJECT_KINDS }).notNull().default("work"),
 	action: text("action", { enum: PROJECT_ACTIONS }),
 	status: text("status", { enum: PROJECT_STATUSES }).notNull().default("draft"),
-	sortOrder: integer("sort_order").notNull().default(0),
+		sortOrder: integer("sort_order").notNull().default(0),
+	// Shown on the home page (when published); the rest live on /products, /work
+	featured: integer("featured", { mode: "boolean" }).notNull().default(false),
 });
 
 export const settings = sqliteTable("settings", {

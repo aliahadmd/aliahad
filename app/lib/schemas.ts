@@ -85,7 +85,8 @@ export const postInputSchema = z.object({
 	featured: z.boolean(),
 });
 
-export const postFeaturedSchema = z.object({
+/** Body of the PUT …/:id/featured toggles (posts and projects). */
+export const featuredToggleSchema = z.object({
 	featured: z.boolean(),
 });
 
@@ -96,7 +97,8 @@ export const projectInputSchema = z
 		url: optionalUrl,
 		kind: z.enum(PROJECT_KINDS),
 		action: optionalProjectAction,
-		status: z.enum(PROJECT_STATUSES),
+				status: z.enum(PROJECT_STATUSES),
+		featured: z.boolean(),
 	})
 	.superRefine((project, context) => {
 		const allowedActions: readonly ProjectAction[] = PROJECT_ACTIONS_BY_KIND[project.kind];

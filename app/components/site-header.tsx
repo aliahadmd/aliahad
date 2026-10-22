@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
-import type { Project, Settings } from "../../database/schema";
-import { ArrowUpRightIcon, SocialLinks } from "./social-icons";
+import type { Settings } from "../../database/schema";
+import { PROJECT_GROUPS } from "~/lib/labels";
+import { SocialLinks } from "./social-icons";
 import { ThemeToggle } from "./theme-toggle";
 
 function MenuIcon() {
@@ -45,14 +46,15 @@ const breadcrumbLinkClass =
 const menuLinkClass =
 	"text-xl font-semibold text-neutral-900 transition-colors hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400";
 
-export function SiteHeader({
-	settings,
-	projects,
-}: {
-	settings: Settings;
-	projects: Project[];
-}) {
-		const { pathname } = useLocation();
+/** Top-level public sections: menu entries and the breadcrumb's second level. */
+const SECTIONS: { label: string; href: string }[] = [
+	{ label: "About", href: "/about" },
+	{ label: "Writing", href: "/writing" },
+	...PROJECT_GROUPS.map(({ label, path }) => ({ label, href: path })),
+];
+
+export function SiteHeader({ settings }: { settings: Settings }) {
+	const { pathname } = useLocation();
 	// The menu belongs to the page it was opened on, so any navigation closes it
 	const [openOn, setOpenOn] = useState<string | null>(null);
 	const open = openOn === pathname;
@@ -72,11 +74,8 @@ export function SiteHeader({
 		};
 	}, [open]);
 
-	const section = pathname.startsWith("/writing")
-		? { label: "Writing", href: "/writing" }
-		: pathname.startsWith("/about")
-			? { label: "About", href: "/about" }
-			: null;
+	const section =
+		SECTIONS.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`)) ?? null;
 	const name = settings.displayName || "Home";
 
 	return (
@@ -140,40 +139,12 @@ export function SiteHeader({
 						<Link to="/" className={menuLinkClass}>
 							Home
 						</Link>
-						<Link to="/about" className={menuLinkClass}>
-							About
-						</Link>
-						<Link to="/writing" className={menuLinkClass}>
-							Writing
-						</Link>
+						{SECTIONS.map(({ label, href }) => (
+							<Link key={href} to={href} className={menuLinkClass}>
+								{label}
+							</Link>
+						))}
 					</nav>
-
-					{projects.length > 0 && (
-						<div className="mt-14">
-							<p className="text-sm text-neutral-400 dark:text-neutral-500">Projects</p>
-							<ul className="mt-5 flex flex-col items-start gap-4">
-								{projects.map((project) => (
-									<li key={project.id}>
-										{project.url ? (
-											<a
-												href={project.url}
-												target="_blank"
-												rel="noreferrer"
-												className="inline-flex items-center gap-1.5 text-lg font-semibold text-neutral-900 transition-colors hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
-											>
-												{project.name}
-												<ArrowUpRightIcon className="h-3.5 w-3.5 text-neutral-400" />
-											</a>
-										) : (
-											<span className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
-												{project.name}
-											</span>
-										)}
-									</li>
-								))}
-							</ul>
-						</div>
-					)}
 
 					<div className="mt-14 pb-10">
 						<SocialLinks

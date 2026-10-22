@@ -24,7 +24,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 export default function PublicLayout({ loaderData }: Route.ComponentProps) {
 	return (
 		<div className="min-h-screen">
-			<SiteHeader settings={loaderData.settings} projects={loaderData.projects} />
+			<SiteHeader settings={loaderData.settings} />
 			<div className="mx-auto w-full max-w-2xl px-6 pb-20 pt-10 md:pt-16">
 				<Outlet />
 			</div>

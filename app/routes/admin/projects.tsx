@@ -9,6 +9,7 @@ import {
 	type ProjectKind,
 	type ProjectStatus,
 } from "../../../database/schema";
+import { FeaturedStarButton } from "~/components/featured-star-button";
 import { apiRequest } from "~/lib/api-client";
 import { cloudflareContext } from "~/lib/context.server";
 import { listAllProjects } from "~/lib/data/projects.server";
@@ -42,8 +43,9 @@ const emptyProject: ProjectFormValues = {
 	tagline: "",
 	url: "",
 	kind: "work",
-	action: "",
+		action: "",
 	status: "draft",
+	featured: false,
 };
 
 function ProjectFields({
@@ -195,9 +197,18 @@ function ProjectFields({
 						className={inputClass}
 						{...register("url")}
 					/>
-					{errors.url && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.url.message}</p>}
+										{errors.url && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.url.message}</p>}
 				</label>
 			</div>
+			<label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+				<input
+					type="checkbox"
+					className="h-4 w-4 rounded border-neutral-300 accent-neutral-900 dark:border-neutral-700 dark:accent-neutral-100"
+					{...register("featured")}
+				/>
+				Feature on the home page
+				<span className="text-xs text-neutral-400">(shown once published)</span>
+			</label>
 			<div className="mt-3 flex items-center gap-3">
 				<button
 					type="submit"
@@ -249,6 +260,13 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 		setListError((await request("/api/admin/projects/reorder", "PUT", { ids })) ?? null);
 	}
 
+		async function toggleFeatured(project: Project) {
+		const error = await request(`/api/admin/projects/${project.id}/featured`, "PUT", {
+			featured: !project.featured,
+		});
+		setListError(error ? `Failed to update "${project.name}": ${error}` : null);
+	}
+
 	async function remove(project: Project) {
 		if (!confirm(`Delete "${project.name}"?`)) return;
 		const error = await request(`/api/admin/projects/${project.id}`, "DELETE");
@@ -269,6 +287,11 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 					</button>
 				)}
 			</div>
+
+			<p className="mt-2 text-xs text-neutral-400">
+				Star items to feature them on the home page; every published item is listed on
+				/products or /work.
+			</p>
 
 			{listError && (
 				<p
@@ -311,7 +334,8 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 														url: project.url ?? "",
 														kind: project.kind,
 														action: project.action ?? "",
-														status: project.status,
+																												status: project.status,
+														featured: project.featured,
 													}}
 													submitLabel="Save"
 													onSubmit={async (input) => {
@@ -326,8 +350,13 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 													onCancel={() => setEditingId(null)}
 												/>
 											) : (
-												<div className="flex items-center justify-between gap-4">
-													<div className="min-w-0">
+																								<div className="flex items-center justify-between gap-4">
+													<FeaturedStarButton
+														featured={project.featured}
+														itemName={project.name}
+														onToggle={() => toggleFeatured(project)}
+													/>
+													<div className="min-w-0 flex-1">
 														<p className="truncate text-sm">
 															<span className="font-medium text-neutral-900 dark:text-neutral-100">
 																{project.name}

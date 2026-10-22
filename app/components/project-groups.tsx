@@ -38,6 +38,20 @@ function ProjectRow({ project }: { project: Project }) {
 	return <div className="flex items-baseline justify-between gap-4">{content}</div>;
 }
 
+/** One project per row, in the order given (manual admin order). */
+export function ProjectList({ projects, className }: { projects: Project[]; className?: string }) {
+	return (
+		<ul className={`space-y-3.5 ${className ?? ""}`}>
+			{projects.map((project) => (
+				<li key={project.id}>
+					<ProjectRow project={project} />
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/** Every published project, grouped by kind under small subheadings (About page). */
 export function ProjectGroups({ projects }: { projects: Project[] }) {
 	return (
 		<div className="mt-5 space-y-9">
@@ -49,13 +63,7 @@ export function ProjectGroups({ projects }: { projects: Project[] }) {
 						<h3 className="font-mono text-xs text-neutral-400 dark:text-neutral-500">
 							{label}
 						</h3>
-						<ul className="mt-4 space-y-3.5">
-							{groupProjects.map((project) => (
-								<li key={project.id}>
-									<ProjectRow project={project} />
-								</li>
-							))}
-						</ul>
+						<ProjectList projects={groupProjects} className="mt-4" />
 					</div>
 				);
 			})}

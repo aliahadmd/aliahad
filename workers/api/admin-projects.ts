@@ -3,11 +3,12 @@ import { zValidator } from "@hono/zod-validator";
 import {
 	createProject,
 	deleteProject,
-	reorderProjects,
+		reorderProjects,
+	setProjectFeatured,
 	updateProject,
 } from "../../app/lib/data/projects.server";
 import { getDb } from "../../app/lib/db.server";
-import { projectInputSchema, reorderSchema } from "../../app/lib/schemas";
+import { featuredToggleSchema, projectInputSchema, reorderSchema } from "../../app/lib/schemas";
 
 export const adminProjectRoutes = new Hono<{ Bindings: Env }>();
 
@@ -34,6 +35,17 @@ adminProjectRoutes.put("/:id", zValidator("json", projectInputSchema), async (c)
 		return c.json({ error: "Not found" }, 404);
 	}
 	return c.json(project);
+});
+
+adminProjectRoutes.put("/:id/featured", zValidator("json", featuredToggleSchema), async (c) => {
+	const id = Number(c.req.param("id"));
+	if (!Number.isInteger(id)) {
+		return c.json({ error: "Invalid id" }, 400);
+	}
+	if (!(await setProjectFeatured(getDb(c.env), id, c.req.valid("json").featured))) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json({ ok: true });
 });
 
 adminProjectRoutes.delete("/:id", async (c) => {
