@@ -1,4 +1,3 @@
-import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { checkContactToken } from "../../app/lib/contact.server";
 import { createInquiry } from "../../app/lib/data/inquiries.server";
@@ -17,16 +16,42 @@ export const contactRoutes = new Hono<{ Bindings: Env }>();
  * Reply-To is the visitor, so replying is one click. Visitors are never
  * emailed: the form can't be used to send mail to arbitrary addresses.
  */
-contactRoutes.post("/", rateLimit("CONTACT_RATE_LIMITER"), zValidator("json", contactInputSchema), async (c) => {
-	const input = c.req.valid("json");
+/**
+ * The page posts JSON once hydrated; before that (or without JavaScript) the
+ * browser posts the form itself, and gets a 303 back to /contact with a
+ * status code in the query, never the visitor's details.
+ */
+type ContactOutcome = "sent" | "invalid" | "expired";
+
+const OUTCOME_ERRORS: Record<Exclude<ContactOutcome, "sent">, string> = {
+	invalid: "Please check the form and try again.",
+	expired: "This form has expired. Reload the page and try again.",
+};
+
+contactRoutes.post("/", rateLimit("CONTACT_RATE_LIMITER"), async (c) => {
+	const isFormPost = !(c.req.header("Content-Type") ?? "").includes("application/json");
+	const raw: unknown = isFormPost
+		? await c.req.parseBody().catch(() => null)
+		: await c.req.json().catch(() => null);
+	const parsed = contactInputSchema.safeParse(raw);
+
+	const respond = (outcome: ContactOutcome, product: string | null = null) => {
+		if (isFormPost) {
+			const query = new URLSearchParams(outcome === "sent" ? { sent: "1" } : { error: outcome });
+			if (product) query.set("product", product);
+			return c.redirect(`/contact?${query}`, 303);
+		}
+		return outcome === "sent" ? c.json({ ok: true }, 201) : c.json({ error: OUTCOME_ERRORS[outcome] }, 400);
+	};
+
+	if (!parsed.success) return respond("invalid");
+	const input = parsed.data;
 
 	// Bots: a filled honeypot or an instant submit gets a quiet "sent"
-	if (input.website) return c.json({ ok: true });
+	if (input.website) return respond("sent");
 	const token = await checkContactToken(c.env.SESSION_SECRET, input.token);
-	if (token === "too-fast") return c.json({ ok: true });
-	if (token !== "ok") {
-		return c.json({ error: "This form has expired. Reload the page and try again." }, 400);
-	}
+	if (token === "too-fast") return respond("sent");
+	if (token !== "ok") return respond("expired", input.product);
 
 	const db = getDb(c.env);
 	// Only a published product taking inquiries can be named; anything else
@@ -51,7 +76,7 @@ contactRoutes.post("/", rateLimit("CONTACT_RATE_LIMITER"), zValidator("json", co
 			console.error("Inquiry email failed:", inquiry.id, error instanceof Error ? error.message : error);
 		}),
 	);
-	return c.json({ ok: true }, 201);
+	return respond("sent", subject?.slug ?? null);
 });
 
 async function notifyAdmin(env: Env, host: string, input: ContactInput, productName: string | null) {

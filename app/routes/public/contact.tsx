@@ -58,7 +58,10 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
 				project.slug === productSlug &&
 				productDetails(project.details).acceptsInquiries,
 		) ?? null;
-	const [sent, setSent] = useState(false);
+	// ?sent=1 / ?error=… come back from a form post made before hydration
+	// (workers/api/contact.ts); after hydration the form posts JSON instead
+	const [sent, setSent] = useState(searchParams.get("sent") === "1");
+	const returnedError = searchParams.get("error");
 
 	const {
 		formState: { errors, isSubmitting },
@@ -119,7 +122,21 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
 					: "Questions, licensing or team pricing — send a message and I'll reply by email."}
 			</p>
 
-			<form onSubmit={submit} noValidate className="mt-10 flex flex-col gap-5">
+			{/* method/action: a submit before hydration must POST, never GET (a
+			    GET would put the visitor's details in the URL) */}
+			<form method="post" action="/api/contact" onSubmit={submit} noValidate className="mt-10 flex flex-col gap-5">
+				<input type="hidden" defaultValue={loaderData.token} {...register("token")} />
+				<input type="hidden" name="product" value={product?.slug ?? ""} />
+				{!errors.root && returnedError && (
+					<p
+						role="alert"
+						className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-950 dark:text-rose-400"
+					>
+						{returnedError === "expired"
+							? "This form has expired. Reload the page and try again."
+							: "Please check the form and try again."}
+					</p>
+				)}
 				{errors.root && (
 					<p
 						role="alert"
