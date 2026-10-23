@@ -13,7 +13,7 @@ import { aboutEntryInputSchema, aboutTextSchema, reorderSchema } from "../../app
 export const adminAboutRoutes = new Hono<{ Bindings: Env }>();
 
 adminAboutRoutes.put("/", zValidator("json", aboutTextSchema), async (c) => {
-	await updateAboutText(getDb(c.env), c.req.valid("json").about);
+	await updateAboutText(getDb(c.env), c.req.valid("json"));
 	return c.json({ ok: true });
 });
 

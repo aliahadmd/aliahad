@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useBlocker } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,6 +6,8 @@ import { PostEditor, type PostEditorHandle } from "~/components/post-editor";
 import { postInputSchema, type PostFormValues, type PostInput } from "~/lib/schemas";
 import { slugify } from "~/lib/slugify";
 import { SAVED_NOTICE_MS } from "~/lib/site";
+import { readStorage, removeStorage, writeStorage } from "~/lib/storage";
+import { useHydrated } from "~/lib/use-hydrated";
 import { primaryButtonClass } from "~/lib/styles";
 
 export type PostSubmitResult = { error: string; field?: "slug" } | undefined;
@@ -18,7 +20,30 @@ type PostFormProps = {
 	onSubmit: (input: PostInput) => Promise<PostSubmitResult>;
 	/** Resolves to an error message, or undefined once deleted. */
 	onDelete?: () => Promise<string | undefined>;
+	/** localStorage key for the autosaved local draft (e.g. post-draft:12, post-draft:new) */
+	draftKey: string;
+	/** When the server copy was last saved; older local drafts are ignored */
+	serverUpdatedAt?: number;
 };
+
+const DRAFT_AUTOSAVE_MS = 800;
+const DRAFT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+type LocalDraft = { savedAt: number; values: PostFormValues };
+
+/** A stored draft newer than the server copy (and not stale), if any. */
+function readDraft(key: string, serverUpdatedAt = 0): LocalDraft | null {
+	try {
+		const draft = JSON.parse(readStorage(key) ?? "null") as LocalDraft | null;
+		if (!draft?.values || typeof draft.savedAt !== "number") return null;
+		if (draft.savedAt <= serverUpdatedAt || Date.now() - draft.savedAt > DRAFT_MAX_AGE_MS) return null;
+		return draft;
+	} catch {
+		return null;
+	}
+}
+
+const draftTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 const UNSAVED_WARNING = "You have unsaved changes. Leave without saving?";
 
@@ -31,7 +56,15 @@ const fieldErrorClass = "mt-1 px-2 text-xs text-rose-600 dark:text-rose-400";
  * Notion-style post page: a large title, a compact property list (slug,
  * excerpt, featured), the block editor, and a sticky save bar.
  */
-export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDelete }: PostFormProps) {
+export function PostForm({
+	defaultValues,
+	autoSlug,
+	submitLabel,
+	onSubmit,
+	onDelete,
+	draftKey,
+	serverUpdatedAt,
+}: PostFormProps) {
 	const {
 		control,
 		formState: { errors, isDirty, isSubmitting },
@@ -47,6 +80,39 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 		resolver: zodResolver(postInputSchema),
 		defaultValues,
 	});
+	// ---------- Local draft autosave ----------
+	// Kept in this browser only: autosaving to the server could publish
+	// half-finished edits of a live post. Restoring is always explicit.
+	const hydrated = useHydrated();
+	const recoverable = useMemo(
+		() => (hydrated ? readDraft(draftKey, serverUpdatedAt) : null),
+		[hydrated, draftKey, serverUpdatedAt],
+	);
+	const [draftChoice, setDraftChoice] = useState<"pending" | "restored" | "discarded">("pending");
+	// The editor reads its content on mount; restoring a draft remounts it
+	const [editorSeed, setEditorSeed] = useState({ key: 0, content: defaultValues.contentJson });
+	const watched = useWatch({ control });
+	useEffect(() => {
+		if (!isDirty) return;
+		const id = window.setTimeout(() => {
+			writeStorage(draftKey, JSON.stringify({ savedAt: Date.now(), values: getValues() } satisfies LocalDraft));
+		}, DRAFT_AUTOSAVE_MS);
+		return () => window.clearTimeout(id);
+	}, [watched, isDirty, draftKey, getValues]);
+
+	function restoreDraft(draft: LocalDraft) {
+		// Server values stay the baseline, so the restored edits count as unsaved
+		reset(draft.values, { keepDefaultValues: true });
+		setEditorSeed((seed) => ({ key: seed.key + 1, content: draft.values.contentJson }));
+		setSlugEdited(true);
+		setDraftChoice("restored");
+	}
+
+	function discardDraft() {
+		removeStorage(draftKey);
+		setDraftChoice("discarded");
+	}
+
 	// Set once the editor mounts; used to export markdown at save time
 	const [editorHandle, setEditorHandle] = useState<PostEditorHandle | null>(null);
 	const formRef = useRef<HTMLFormElement>(null);
@@ -112,6 +178,7 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 		// Saved values become the new baseline, so the form is clean again.
 		// getValues(), not `input`: input is Zod-transformed ("" → null).
 		reset({ ...getValues(), content });
+		removeStorage(draftKey);
 		setSaved(true);
 	});
 
@@ -137,6 +204,33 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 				>
 					{errors.root.message}
 				</p>
+			)}
+
+			{recoverable && draftChoice === "pending" && (
+				<div
+					role="status"
+					className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
+				>
+					<span>
+						Unsaved changes from {draftTime.format(recoverable.savedAt)} were kept in this browser.
+					</span>
+					<span className="flex gap-2">
+						<button
+							type="button"
+							onClick={() => restoreDraft(recoverable)}
+							className="rounded bg-amber-900 px-2.5 py-1 text-xs font-medium text-amber-50 hover:bg-amber-800 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-100"
+						>
+							Restore
+						</button>
+						<button
+							type="button"
+							onClick={discardDraft}
+							className="rounded px-2.5 py-1 text-xs font-medium hover:bg-amber-100 dark:hover:bg-amber-900"
+						>
+							Discard
+						</button>
+					</span>
+				</div>
 			)}
 
 			<textarea
@@ -216,7 +310,8 @@ export function PostForm({ defaultValues, autoSlug, submitLabel, onSubmit, onDel
 					name="contentJson"
 					render={({ field }) => (
 						<PostEditor
-							initialContent={defaultValues.contentJson}
+							key={editorSeed.key}
+							initialContent={editorSeed.content}
 							legacyMarkdown={defaultValues.content}
 							onChange={field.onChange}
 							onReady={setEditorHandle}

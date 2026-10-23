@@ -4,6 +4,7 @@ import { Highlight } from "@tiptap/extension-highlight";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import { StarterKit } from "@tiptap/starter-kit";
+import { Callout, Tables, Toggle, ToggleContent, ToggleSummary } from "./block-nodes";
 import { Audio, MediaImage, Video, VideoEmbed } from "./media-nodes";
 
 /**
@@ -77,7 +78,7 @@ export function normalizeCodeLanguage(language: unknown): string {
 }
 
 /** Nodes the editor may extend (node views only; never names or attributes). */
-type ExtendableNode = "codeBlock" | "video" | "audio" | "videoEmbed";
+type ExtendableNode = "codeBlock" | "video" | "audio" | "videoEmbed" | "callout";
 
 type ContentExtensionOptions = {
 	/** Browser-only: add node views without changing the schema. */
@@ -89,6 +90,7 @@ const baseNodes: Record<ExtendableNode, Node> = {
 	video: Video,
 	audio: Audio,
 	videoEmbed: VideoEmbed,
+	callout: Callout,
 };
 
 export function contentExtensions(options: ContentExtensionOptions = {}): Extensions {
@@ -112,6 +114,11 @@ export function contentExtensions(options: ContentExtensionOptions = {}): Extens
 		node("video"),
 		node("audio"),
 		node("videoEmbed"),
+		node("callout"),
+		Toggle,
+		ToggleSummary,
+		ToggleContent,
+		Tables,
 		TaskList,
 		TaskItem.configure({ nested: true }),
 		Highlight,

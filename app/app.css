@@ -605,3 +605,251 @@ media-controller:not([mediapaused]) .video-big-play {
 		transition: none;
 	}
 }
+
+/* ---------- Structural blocks: callouts, toggles, tables (public + editor) ---------- */
+.callout {
+	display: flex;
+	gap: 0.75rem;
+	margin-block: 1.5em;
+	border-radius: 0.6rem;
+	border: 1px solid var(--callout-border);
+	background: var(--callout-bg);
+	padding: 0.85rem 1rem;
+	--callout-accent: var(--color-sky-600);
+	--callout-bg: color-mix(in oklab, var(--color-sky-500) 7%, transparent);
+	--callout-border: color-mix(in oklab, var(--color-sky-500) 22%, transparent);
+}
+.callout[data-tone="tip"] {
+	--callout-accent: var(--color-emerald-600);
+	--callout-bg: color-mix(in oklab, var(--color-emerald-500) 7%, transparent);
+	--callout-border: color-mix(in oklab, var(--color-emerald-500) 22%, transparent);
+}
+.callout[data-tone="warning"] {
+	--callout-accent: var(--color-amber-600);
+	--callout-bg: color-mix(in oklab, var(--color-amber-500) 9%, transparent);
+	--callout-border: color-mix(in oklab, var(--color-amber-500) 28%, transparent);
+}
+.callout[data-tone="danger"] {
+	--callout-accent: var(--color-rose-600);
+	--callout-bg: color-mix(in oklab, var(--color-rose-500) 7%, transparent);
+	--callout-border: color-mix(in oklab, var(--color-rose-500) 24%, transparent);
+}
+.dark .callout {
+	--callout-accent: var(--color-sky-400);
+}
+.dark .callout[data-tone="tip"] {
+	--callout-accent: var(--color-emerald-400);
+}
+.dark .callout[data-tone="warning"] {
+	--callout-accent: var(--color-amber-400);
+}
+.dark .callout[data-tone="danger"] {
+	--callout-accent: var(--color-rose-400);
+}
+.callout-icon {
+	display: inline-flex;
+	height: 1.4rem;
+	width: 1.4rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	margin-top: 0.15rem;
+	border-radius: 9999px;
+	background: var(--callout-accent);
+	color: var(--color-white);
+	font-family: var(--font-sans);
+	font-size: 0.75rem;
+	font-weight: 700;
+	font-style: normal;
+	line-height: 1;
+}
+.dark .callout-icon {
+	color: var(--color-neutral-950);
+}
+.callout-body {
+	min-width: 0;
+	flex: 1;
+}
+.callout-body > :first-child {
+	margin-top: 0;
+}
+.callout-body > :last-child {
+	margin-bottom: 0;
+}
+
+/* Toggles: native <details> when published (works without JS) */
+.prose details {
+	margin-block: 1em;
+}
+.prose details > summary {
+	cursor: pointer;
+	list-style: none;
+	font-weight: 600;
+}
+.prose details > summary::-webkit-details-marker {
+	display: none;
+}
+.prose details > summary::before {
+	content: "▸";
+	display: inline-block;
+	width: 1.25em;
+	color: var(--color-neutral-400);
+	transition: transform 150ms ease-out;
+}
+.prose details[open] > summary::before {
+	transform: rotate(90deg);
+}
+.prose details > [data-type="detailsContent"] {
+	padding-left: 1.25em;
+}
+.prose details > [data-type="detailsContent"] > :first-child {
+	margin-top: 0.5em;
+}
+
+/* Toggles in the editor: Tiptap's node view (button + summary + content) */
+.post-editor [data-type="details"] {
+	display: flex;
+	gap: 0.25rem;
+	margin-block: 1em;
+}
+.post-editor [data-type="details"] > button {
+	display: inline-flex;
+	height: 1.75em;
+	width: 1.25em;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	color: var(--color-neutral-400);
+}
+.post-editor [data-type="details"] > button::before {
+	content: "▸";
+	transition: transform 150ms ease-out;
+}
+.post-editor [data-type="details"].is-open > button::before {
+	transform: rotate(90deg);
+}
+.post-editor [data-type="details"] > div {
+	min-width: 0;
+	flex: 1;
+}
+.post-editor [data-type="details"] summary {
+	font-weight: 600;
+	list-style: none;
+}
+.post-editor [data-type="details"] summary::-webkit-details-marker {
+	display: none;
+}
+.post-editor [data-type="detailsContent"][hidden] {
+	display: none;
+}
+
+/* Tables */
+.table-wrap {
+	margin-block: 1.5em;
+	overflow-x: auto;
+}
+.table-wrap > table {
+	margin: 0;
+}
+.prose table td,
+.prose table th {
+	border: 1px solid var(--color-neutral-200);
+	padding: 0.45rem 0.7rem;
+	vertical-align: top;
+}
+.dark .prose table td,
+.dark .prose table th {
+	border-color: var(--color-neutral-800);
+}
+.prose table th {
+	background: var(--color-neutral-50);
+	text-align: left;
+}
+.dark .prose table th {
+	background: var(--color-neutral-900);
+}
+.prose table td > p,
+.prose table th > p {
+	margin: 0;
+}
+/* Empty cells keep a full line of height (they hold an empty <p>) */
+.prose table td > p:empty::before,
+.prose table th > p:empty::before {
+	content: "\200b";
+}
+.post-editor .tableWrapper {
+	overflow-x: auto;
+}
+.post-editor .selectedCell::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: color-mix(in oklab, var(--color-sky-500) 15%, transparent);
+}
+.post-editor table td,
+.post-editor table th {
+	position: relative;
+}
+.post-editor .column-resize-handle {
+	position: absolute;
+	top: 0;
+	right: -2px;
+	bottom: 0;
+	width: 4px;
+	pointer-events: none;
+	background: var(--color-sky-500);
+}
+.post-editor .resize-cursor {
+	cursor: col-resize;
+}
+
+/* Block menu rows */
+.block-menu-item {
+	display: block;
+	width: 100%;
+	border-radius: 0.35rem;
+	padding: 0.35rem 0.5rem;
+	text-align: left;
+	font-size: 0.8125rem;
+}
+.block-menu-item:hover,
+.block-menu-item:focus-visible {
+	background: var(--color-neutral-100);
+	outline: none;
+}
+.dark .block-menu-item:hover,
+.dark .block-menu-item:focus-visible {
+	background: var(--color-neutral-800);
+}
+
+/* Copy button on published code blocks (added by PostBody) */
+.code-block {
+	position: relative;
+}
+.code-copy {
+	position: absolute;
+	top: 0.3rem;
+	right: 0.4rem;
+	border-radius: 0.3rem;
+	padding: 0.1rem 0.45rem;
+	font-family: var(--font-mono);
+	font-size: 0.7rem;
+	color: var(--color-neutral-400);
+}
+.code-copy:hover,
+.code-copy:focus-visible {
+	background: var(--color-neutral-200);
+	color: var(--color-neutral-700);
+}
+.dark .code-copy:hover,
+.dark .code-copy:focus-visible {
+	background: var(--color-neutral-800);
+	color: var(--color-neutral-200);
+}
+@media (prefers-reduced-motion: reduce) {
+	.prose details > summary::before,
+	.post-editor [data-type="details"] > button::before {
+		transition: none;
+	}
+}

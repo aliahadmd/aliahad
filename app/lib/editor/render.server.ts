@@ -6,6 +6,7 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { renderMarkdown } from "../markdown.server";
 import { CODE_LANGUAGES, contentExtensions, MERMAID_LANGUAGE, normalizeCodeLanguage } from "./extensions";
 import { EMBED_PROVIDER_LABELS, embedWatchUrl, type EmbedProvider } from "../embeds";
+import { CALLOUT_LABELS, calloutTone } from "./block-nodes";
 import { parseStoredContent } from "./format";
 import { formatDuration } from "./media-nodes";
 
@@ -237,6 +238,18 @@ export async function renderDocumentToHtml(
 						? `<img src="${escapeHtml(thumbnail)}" alt="" loading="lazy" decoding="async">`
 						: "";
 					return `<figure class="not-prose media-figure"><a class="video-embed" href="${escapeHtml(watch)}" target="_blank" rel="noopener noreferrer" data-embed-provider="${provider}" data-embed-id="${escapeHtml(id)}" aria-label="Play: ${escapeHtml(title)}">${thumb}<span class="video-embed-play" aria-hidden="true"></span></a><figcaption>${escapeHtml(title)} <span class="video-embed-provider">· ${EMBED_PROVIDER_LABELS[provider]}</span></figcaption></figure>`;
+				},
+				callout({ node, children }) {
+					const tone = calloutTone(node.attrs.tone);
+					const { label, icon } = CALLOUT_LABELS[tone];
+					if (feed) {
+						return `<blockquote><p><strong>${label}</strong></p>${join(children)}</blockquote>`;
+					}
+					return `<aside class="callout" data-tone="${tone}" role="note" aria-label="${label}"><span class="callout-icon" aria-hidden="true">${icon}</span><div class="callout-body">${join(children)}</div></aside>`;
+				},
+				table({ children }) {
+					// Wide tables scroll inside their own box instead of the page
+					return `<div class="table-wrap"><table>${join(children)}</table></div>`;
 				},
 				taskItem({ node, children }) {
 					const checked = node.attrs.checked === true;

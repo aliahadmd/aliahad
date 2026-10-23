@@ -10,7 +10,7 @@ Personal website — a minimal, typography-first blog and portfolio, fully manag
 - **Hono** serving the JSON API under `/api/*`
 - **Cloudflare D1** (SQLite) via **Drizzle ORM**, **R2** for media storage
 - **Tailwind CSS 4** (+ typography plugin), **Zod 4** validation shared between client and server
-- **react-hook-form** + **MDXEditor** (WYSIWYG markdown) in the admin
+- **react-hook-form** + a Notion-style **Tiptap** block editor in the admin (callouts, toggles, tables, code, math, diagrams, images, video, audio, embeds); posts render to HTML on the server
 - **Vite 8** with `@cloudflare/vite-plugin`
 
 ## Architecture

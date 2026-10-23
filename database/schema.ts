@@ -68,8 +68,10 @@ export const settings = sqliteTable("settings", {
 	id: integer("id").primaryKey(),
 	displayName: text("display_name").notNull().default(""),
 	bio: text("bio").notNull().default(""),
-	// long-form "about me" markdown rendered on /about
+		// long-form "about me": markdown export (legacy source until first save
+	// from the block editor) + the editor document, as for posts
 	about: text("about").notNull().default(""),
+	aboutJson: text("about_json"),
 	avatarKey: text("avatar_key"),
 	xUrl: text("x_url"),
 	youtubeUrl: text("youtube_url"),

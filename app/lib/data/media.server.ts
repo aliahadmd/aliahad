@@ -12,13 +12,13 @@ export async function listImageReferences(db: Db) {
 	const [postRows, settingsRows] = await Promise.all([
 				db.select({ content: posts.content, contentJson: posts.contentJson }).from(posts),
 		db
-			.select({ about: settings.about, avatarKey: settings.avatarKey })
+						.select({ about: settings.about, aboutJson: settings.aboutJson, avatarKey: settings.avatarKey })
 			.from(settings)
 			.where(eq(settings.id, 1)),
 	]);
 	const corpus = [
 				...postRows.flatMap((row) => [row.content, row.contentJson ?? ""]),
-		...settingsRows.map((row) => row.about),
+				...settingsRows.flatMap((row) => [row.about, row.aboutJson ?? ""]),
 	].join("\n");
 	const avatarKeys = new Set(settingsRows.map((row) => row.avatarKey).filter(Boolean));
 

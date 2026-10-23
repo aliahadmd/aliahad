@@ -1,6 +1,6 @@
 import type { Node as TiptapNode } from "@tiptap/core";
 import { DragHandle } from "@tiptap/extension-drag-handle-react";
-import { Placeholder } from "@tiptap/extensions";
+import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import {
 	EditorContent,
@@ -14,7 +14,7 @@ import {
 } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { useId, useState, type ComponentType } from "react";
+import { useCallback, useId, useState, type ComponentType } from "react";
 import { CODE_LANGUAGES, contentExtensions, normalizeCodeLanguage } from "~/lib/editor/extensions";
 import { storedContent, type StoredContent } from "~/lib/editor/format";
 import { acceptFor, type MediaKind } from "~/lib/media";
@@ -27,6 +27,8 @@ import {
 	type UploadState,
 } from "./media-upload";
 import { AudioView, VideoEmbedView, VideoView } from "./media-views";
+import { addBlockBelow, blockAtHandle } from "./block-position";
+import { BlockMenu, CalloutView, TableToolbar, type BlockMenuTarget } from "./block-ui";
 import { SlashCommand } from "./slash-command";
 // The editor renders math with KaTeX too; without its CSS the MathML fallback shows
 import "katex/dist/katex.min.css";
@@ -195,23 +197,21 @@ function SelectionToolbar({ editor }: { editor: Editor }) {
 	);
 }
 
-/**
- * The drag handle's "+": opens the "/" menu on a new line under the block the
- * handle sits beside (found from the handle's on-screen position).
- */
-function addBlockBelow(editor: Editor, handle: HTMLElement) {
-	const rect = handle.getBoundingClientRect();
-	const editorRect = editor.view.dom.getBoundingClientRect();
-	const hit = editor.view.posAtCoords({ left: editorRect.left + 8, top: rect.top + rect.height / 2 });
-	if (!hit) return;
-	const $pos = editor.state.doc.resolve(hit.pos);
-	// End of the top-level block containing the hit
-	const after = $pos.depth > 0 ? $pos.after(1) : hit.pos;
-	editor
-		.chain()
-		.insertContentAt(after, { type: "paragraph", content: [{ type: "text", text: "/" }] })
-		.focus(after + 2)
-		.run();
+const WORDS_PER_MINUTE = 230;
+
+/** "1,240 words · 6 min read" under the editor. */
+function WordCount({ editor }: { editor: Editor }) {
+	const words = useEditorState({
+		editor,
+		selector: ({ editor: current }) => current.storage.characterCount.words() as number,
+	});
+	if (!words) return null;
+	const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
+	return (
+		<p className="mt-2 text-right font-mono text-[11px] text-neutral-400 tabular-nums">
+			{words.toLocaleString()} words · {minutes} min read
+		</p>
+	);
 }
 
 /** Wraps a schema node with a React node view (editor-only; schema unchanged). */
@@ -232,6 +232,7 @@ export default function PostEditor({
 	onNormalized,
 }: PostEditorProps) {
 	const [upload, setUpload] = useState<UploadState>(IDLE_UPLOAD);
+	const [blockMenu, setBlockMenu] = useState<BlockMenuTarget | null>(null);
 	const fileInputId = useId();
 
 	/** One hidden input, re-targeted per kind (its `accept` follows the command). */
@@ -253,10 +254,12 @@ export default function PostEditor({
 					video: withView(VideoView),
 					audio: withView(AudioView),
 					videoEmbed: withView(VideoEmbedView),
+					callout: withView(CalloutView),
 				},
 			}),
 			Markdown,
 			MathEditing,
+			CharacterCount,
 			Placeholder.configure({
 				placeholder: ({ node }) =>
 					node.type.name === "heading" ? `Heading ${node.attrs.level}` : "Type '/' for commands…",
@@ -293,6 +296,8 @@ export default function PostEditor({
 		},
 	});
 
+	const closeBlockMenu = useCallback(() => setBlockMenu(null), []);
+
 	if (!editor) return null;
 
 	const busy = upload.pending > 0;
@@ -311,17 +316,31 @@ export default function PostEditor({
 						<path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
 					</svg>
 				</button>
-				<span className="editor-handle-button cursor-grab" title="Drag to move" aria-hidden="true">
+				<button
+					type="button"
+					aria-label="Block actions (drag to move)"
+					title="Click for actions · drag to move"
+					aria-haspopup="menu"
+					onClick={(event) => {
+						const block = blockAtHandle(editor, event.currentTarget);
+						const rect = event.currentTarget.getBoundingClientRect();
+						setBlockMenu(block ? { ...block, top: rect.bottom + 4, left: rect.left } : null);
+					}}
+					className="editor-handle-button cursor-grab"
+				>
 					<svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
 						{[4, 8, 12].flatMap((y) =>
 							[6, 10].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.1" fill="currentColor" />),
 						)}
 					</svg>
-				</span>
+				</button>
 			</DragHandle>
 
 			<SelectionToolbar editor={editor} />
+			<TableToolbar editor={editor} />
 			<EditorContent editor={editor} />
+			{blockMenu && <BlockMenu editor={editor} target={blockMenu} onClose={closeBlockMenu} />}
+			<WordCount editor={editor} />
 
 			<input
 				id={fileInputId}

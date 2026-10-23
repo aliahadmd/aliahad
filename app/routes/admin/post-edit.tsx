@@ -2,6 +2,7 @@ import { data, Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/post-edit";
 import { PostForm } from "~/components/post-form";
 import { apiRequest } from "~/lib/api-client";
+import { removeStorage } from "~/lib/storage";
 import { parseStoredContent } from "~/lib/editor/format";
 import { cloudflareContext } from "~/lib/context.server";
 import { getPostById } from "~/lib/data/posts.server";
@@ -49,6 +50,7 @@ export default function PostEdit({ loaderData }: Route.ComponentProps) {
 		if (!result.ok) {
 			return `Failed to delete the post: ${result.error}`;
 		}
+		removeStorage(`post-draft:${post.id}`);
 		navigate("/admin", { replace: true });
 		return undefined;
 	}
@@ -70,6 +72,8 @@ export default function PostEdit({ loaderData }: Route.ComponentProps) {
 			<div className="mt-6">
 				<PostForm
 					key={post.id}
+					draftKey={`post-draft:${post.id}`}
+					serverUpdatedAt={post.updatedAt.getTime()}
 					autoSlug={false}
 					defaultValues={{
 						title: post.title,

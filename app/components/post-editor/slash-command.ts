@@ -83,6 +83,29 @@ function slashItems(options: SlashCommandOptions): SlashItem[] {
 			run: (editor, range) => block(editor, range).setBlockquote().run(),
 		},
 		{
+			title: "Callout",
+			description: "Highlighted note, tip or warning",
+			keywords: ["note", "tip", "warning", "info", "alert", "admonition"],
+			glyph: "ℹ",
+			run: (editor, range) => block(editor, range).setCallout("note").run(),
+		},
+		{
+			title: "Toggle",
+			description: "Collapsible section",
+			keywords: ["details", "collapse", "expand", "accordion", "fold", "spoiler"],
+			glyph: "▸",
+			// Created open (as in Notion) so Enter in the title moves into the body
+			run: (editor, range) =>
+				block(editor, range).setDetails().updateAttributes("details", { open: true }).run(),
+		},
+		{
+			title: "Table",
+			description: "Rows and columns",
+			keywords: ["grid", "spreadsheet", "columns", "rows"],
+			glyph: "▦",
+			run: (editor, range) => block(editor, range).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+		},
+		{
 			title: "Divider",
 			description: "Visually separate sections",
 			keywords: ["hr", "rule", "separator", "line"],

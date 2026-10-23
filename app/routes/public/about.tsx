@@ -7,7 +7,7 @@ import { cloudflareContext } from "~/lib/context.server";
 import { getAboutText, groupAboutEntries, listAboutEntries } from "~/lib/data/about.server";
 import { getDb } from "~/lib/db.server";
 import { ABOUT_SECTION_LABELS } from "~/lib/labels";
-import { renderMarkdown } from "~/lib/markdown.server";
+import { renderPostHtml } from "~/lib/editor/render.server";
 import { findPublicLayoutData, usePublicLayoutData } from "~/lib/public-layout";
 import { canonicalTags } from "~/lib/seo";
 import type { AboutEntry, AboutSection } from "../../../database/schema";
@@ -15,9 +15,12 @@ import type { AboutEntry, AboutSection } from "../../../database/schema";
 export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
-	const [about, entries] = await Promise.all([getAboutText(db), listAboutEntries(db)]);
+		const [about, entries] = await Promise.all([getAboutText(db), listAboutEntries(db)]);
+	const hasAbout = Boolean(about.aboutJson || about.about.trim());
 	return {
-		aboutHtml: about ? renderMarkdown(about) : null,
+		aboutHtml: hasAbout
+			? await renderPostHtml({ content: about.about, contentJson: about.aboutJson })
+			: null,
 		groups: groupAboutEntries(entries),
 	};
 }

@@ -5,11 +5,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { Route } from "./+types/about";
 import type { AboutEntry, AboutSection } from "../../../database/schema";
 import { apiRequest } from "~/lib/api-client";
-import { MarkdownEditor } from "~/components/markdown-editor";
+import { PostEditor, type PostEditorHandle } from "~/components/post-editor";
 import { cloudflareContext } from "~/lib/context.server";
 import { groupAboutEntries, listAboutEntries } from "~/lib/data/about.server";
 import { getSettings } from "~/lib/data/settings.server";
 import { getDb } from "~/lib/db.server";
+import { parseStoredContent, type StoredContent } from "~/lib/editor/format";
 import { ABOUT_SECTION_LABELS } from "~/lib/labels";
 import { SAVED_NOTICE_MS } from "~/lib/site";
 import {
@@ -23,7 +24,11 @@ export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
 	const [settings, entries] = await Promise.all([getSettings(db), listAboutEntries(db)]);
-	return { about: settings.about, groups: groupAboutEntries(entries) };
+	return {
+		about: settings.about,
+		aboutJson: parseStoredContent(settings.aboutJson),
+		groups: groupAboutEntries(entries),
+	};
 }
 
 export function meta() {
@@ -130,10 +135,15 @@ function EntryFields({
 }
 
 export default function AdminAbout({ loaderData }: Route.ComponentProps) {
-	const { about, groups } = loaderData;
+	const { about, aboutJson, groups } = loaderData;
 	const revalidator = useRevalidator();
 
-	const [aboutDraft, setAboutDraft] = useState(about);
+	// The intro uses the same block editor as posts. `baseline` is the
+	// editor's normalized load (or last save) so unchanged text isn't "dirty".
+	const [aboutDraft, setAboutDraft] = useState<StoredContent | null>(aboutJson);
+	const [baseline, setBaseline] = useState<string | null>(null);
+	const [editorHandle, setEditorHandle] = useState<PostEditorHandle | null>(null);
+	const aboutDirty = baseline !== null && aboutDraft !== null && JSON.stringify(aboutDraft) !== baseline;
 	const [savingAbout, setSavingAbout] = useState(false);
 	const [aboutSaved, setAboutSaved] = useState(false);
 	const [aboutError, setAboutError] = useState<string | null>(null);
@@ -155,13 +165,14 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 		setAboutError(null);
 		const result = await apiRequest("/api/admin/about", {
 			method: "PUT",
-			json: { about: aboutDraft },
+			json: { about: editorHandle?.getMarkdown() ?? about, aboutJson: aboutDraft },
 		});
 		setSavingAbout(false);
 		if (!result.ok) {
 			setAboutError(`Failed to save: ${result.error}`);
 			return;
 		}
+		setBaseline(JSON.stringify(aboutDraft));
 		setAboutSaved(true);
 		revalidator.revalidate();
 	}
@@ -210,9 +221,11 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 				<div className="flex items-center justify-between">
 					<h2 className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Intro</h2>
 					<div className="flex items-center gap-3">
-						{aboutSaved && (
+						{aboutSaved ? (
 							<span className="text-sm text-emerald-600 dark:text-emerald-400">Saved ✓</span>
-						)}
+						) : aboutDirty ? (
+							<span className="text-xs text-neutral-400">Unsaved changes</span>
+						) : null}
 						{aboutError && (
 							<span className="text-sm text-rose-600 dark:text-rose-400">{aboutError}</span>
 						)}
@@ -227,7 +240,18 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 					</div>
 				</div>
 				<div className="mt-3">
-					<MarkdownEditor markdown={about} onChange={setAboutDraft} />
+					<PostEditor
+						initialContent={aboutJson}
+						legacyMarkdown={about}
+						onChange={setAboutDraft}
+						onReady={setEditorHandle}
+						// Editor-made normalization (incl. converting the old markdown
+						// intro) is the clean baseline, not an edit
+						onNormalized={(content) => {
+							setAboutDraft(content);
+							setBaseline((current) => current ?? JSON.stringify(content));
+						}}
+					/>
 				</div>
 			</section>
 

@@ -16,7 +16,6 @@ export default defineConfig({
 			"react-hook-form",
 			"@hookform/resolvers/zod",
 			"zod",
-			"@mdxeditor/editor",
 			// Markdown rendering (react-markdown, remark/rehype, KaTeX) is
 			// server-only; mermaid is the one diagram lib the client loads.
 			"mermaid",

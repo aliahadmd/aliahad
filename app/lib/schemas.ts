@@ -177,7 +177,9 @@ export const settingsInputSchema = z.object({
 });
 
 export const aboutTextSchema = z.object({
+	// Markdown export (backup, media-reference scans)
 	about: z.string().max(200_000),
+	aboutJson: storedContentSchema.nullable(),
 });
 
 export const aboutEntryInputSchema = z.object({

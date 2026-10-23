@@ -8,7 +8,7 @@ from its own `/admin` dashboard. Live: https://aliahad.com
 - **React 19 + React Router 8 framework mode (SSR)** running on **Cloudflare Workers**
 - **Hono 4** serves the JSON API under `/api/*` inside the same Worker
 - **Cloudflare D1** (SQLite) via **Drizzle ORM**; **R2** for media storage
-- **Tailwind CSS 4** (CSS-first config in `app/app.css`), **Zod 4**, **react-hook-form**, **MDXEditor**
+- **Tailwind CSS 4** (CSS-first config in `app/app.css`), **Zod 4**, **react-hook-form**, **Tiptap 3** (block editor), **Shiki**, **Media Chrome**
 - **Vite 8** (rolldown) + `@cloudflare/vite-plugin`; **pnpm**; **oxlint**; strict TypeScript
 
 ## Commands
@@ -89,7 +89,7 @@ app/lib/slugify.ts           Title → slug helper (Unicode-aware; Latin diacrit
 app/lib/data/*.server.ts     All D1 queries (Drizzle); media.server.ts finds unreferenced R2 images
 app/lib/theme.tsx            light/dark/system ThemeProvider (useSyncExternalStore) + pre-hydration script
 app/components/post-editor/  Notion-style block editor (Tiptap): slash menu, drag handle, bubble toolbar, media upload (paste/drop/pick), node views
-app/components/              SiteHeader (nav/menu), AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid), MarkdownEditor (MDXEditor), forms, icons
+app/components/              SiteHeader (nav/menu), AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid/media/embeds/copy buttons), forms, icons
 ```
 
 Content model: `posts` (slug, `content_json` document + derived markdown
@@ -100,7 +100,8 @@ listed on the home page; falls back to the latest posts when none are), `post_li
 draft/published, manual order, `featured` → on the home page; every published
 item is listed on `/products` or `/work`), `settings` (single row, id=1: profile, avatar
 R2 key, social URLs, contact email, long-form about markdown), `about_entries`
-(section: work/education/skills/awards/languages), `auth_challenges` (hashed
+(section: work/education/skills/awards/languages), `settings.about_json` (the
+About intro as a block-editor document, like posts), `auth_challenges` (hashed
 one-time admin login codes, kept 24h so the hourly send cap can count them),
 `admin_sessions` (one row per login; logout revokes it).
 
@@ -120,7 +121,7 @@ read current values before writing production data.
 ## Conventions
 
 - `.server.ts` modules are server-only; `.client.tsx` modules are excluded
-  from the server bundle. Browser-only components (MDXEditor, Mermaid) render
+  from the server bundle. Browser-only components (the block editor, Mermaid) render
   behind the `useHydrated()` gate (`app/lib/use-hydrated.ts`) or in effects
   (see `PostBody`'s Mermaid upgrade).
 - Never touch `localStorage` directly — use `app/lib/storage.ts`; browsers
@@ -164,10 +165,9 @@ read current values before writing production data.
    rolldown, whose CJS interop has broken things dev never showed. Always
    verify UI changes against the real production build
    (`pnpm build && pnpm exec vite preview`) before deploying.
-2. **Prism ordering:** the `await import("prismjs")` in
-   `app/components/markdown-editor.tsx` must stay *before* the editor chunk
-   import. Lexical's bundled Prism language components reference the bare
-   `Prism` global and crash the production editor chunk without it.
+2. **The block editor reads its content on mount only.** `PostEditor`'s
+   `initialContent`/`legacyMarkdown` are ignored afterwards; remount with a
+   new `key` to replace the document (see draft restore in `post-form.tsx`).
 3. **Vite dep re-optimization:** installing a package while `pnpm dev` runs
    can transiently load two React copies ("Invalid hook call"). Restart the
    dev server after installs; heavy client deps belong in
@@ -176,11 +176,14 @@ read current values before writing production data.
    `RouterContextProvider` (`createContext`/`get`/`set`), passed as the 2nd
    arg to `createRequestHandler`. Route middleware is stable
    (`Route.MiddlewareFunction[]`). Don't copy RR7 Cloudflare templates.
-5. **MDXEditor** reads its `markdown` prop only on mount (remount with `key`
-   to reset). Its serializer may escape underscores typed in rich-text mode,
-   which breaks LaTeX — complex math is best edited in the source view. New
-   code-block languages must be added to `codeMirrorPlugin` languages in
-   `markdown-editor.client.tsx` or the editor degrades on those blocks.
+5. **Unsaved-changes tracking ignores editor-made changes.** Loading a
+   document can change it (markdown import, trailing paragraph); `PostEditor`
+   reports those via `onNormalized` (transactions whose own step didn't
+   change the doc) and the form re-baselines instead of marking itself dirty.
+   Autosave is a *local* draft (`post-draft:<id>` in localStorage), never a
+   server write — restoring it is always an explicit choice. New code
+   languages go in `CODE_LANGUAGES` (+ a Shiki grammar import in
+   `render.server.ts`).
 6. **Markdown rendering** (`app/lib/markdown.server.tsx`): everything,
    including KaTeX, renders on the server; importing react-markdown/rehype
    into a client component re-adds ~500 KB to public pages. Mermaid blocks

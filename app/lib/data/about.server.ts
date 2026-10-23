@@ -6,7 +6,7 @@ import {
 	type AboutSection,
 } from "../../../database/schema";
 import type { Db } from "../db.server";
-import type { AboutEntryInput } from "../schemas";
+import type { AboutEntryInput, AboutTextInput } from "../schemas";
 
 export async function listAboutEntries(db: Db): Promise<AboutEntry[]> {
 	return db
@@ -100,21 +100,25 @@ export async function reorderAboutEntries(db: Db, ids: number[]): Promise<boolea
 	return true;
 }
 
-/** Just the long-form about markdown (the rest of settings comes from the layout). */
-export async function getAboutText(db: Db): Promise<string> {
+/** The long-form about text (the rest of settings comes from the layout). */
+export async function getAboutText(db: Db): Promise<{ about: string; aboutJson: string | null }> {
 	const [row] = await db
-		.select({ about: settings.about })
+		.select({ about: settings.about, aboutJson: settings.aboutJson })
 		.from(settings)
 		.where(eq(settings.id, 1))
 		.limit(1);
-	return row?.about ?? "";
+	return row ?? { about: "", aboutJson: null };
 }
 
-export async function updateAboutText(db: Db, about: string): Promise<void> {
+export async function updateAboutText(db: Db, input: AboutTextInput): Promise<void> {
+	const values = {
+		about: input.about,
+		aboutJson: input.aboutJson ? JSON.stringify(input.aboutJson) : null,
+	};
 	// Upsert: a bare UPDATE silently matches zero rows if the single settings
 	// row is ever missing.
 	await db
 		.insert(settings)
-		.values({ id: 1, about })
-		.onConflictDoUpdate({ target: settings.id, set: { about } });
+		.values({ id: 1, ...values })
+		.onConflictDoUpdate({ target: settings.id, set: values });
 }

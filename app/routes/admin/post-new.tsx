@@ -1,6 +1,9 @@
 import { useNavigate } from "react-router";
 import { PostForm } from "~/components/post-form";
 import { apiRequest } from "~/lib/api-client";
+import { removeStorage } from "~/lib/storage";
+
+const NEW_POST_DRAFT_KEY = "post-draft:new";
 import type { PostInput } from "~/lib/schemas";
 
 export function meta() {
@@ -20,6 +23,8 @@ export default function PostNew() {
 				? { field: "slug" as const, error: "Slug already in use" }
 				: { error: result.error };
 		}
+		// The post exists now; its edits autosave under its own key from here on
+		removeStorage(NEW_POST_DRAFT_KEY);
 		navigate(`/admin/posts/${result.data.id}/edit`, { replace: true });
 		return undefined;
 	}
@@ -30,6 +35,7 @@ export default function PostNew() {
 			<div className="mt-6">
 				<PostForm
 					autoSlug
+					draftKey={NEW_POST_DRAFT_KEY}
 					defaultValues={{
 						title: "",
 						slug: "",

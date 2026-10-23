@@ -65,6 +65,38 @@ export function PostBody({ html }: { html: string }) {
 		};
 	}, [html]);
 
+	// "Copy" on highlighted code blocks (needs JS + clipboard, so added here)
+	useEffect(() => {
+		const figures = ref.current?.querySelectorAll<HTMLElement>("figure.code-block");
+		if (!figures?.length || !navigator.clipboard) return;
+		const buttons: HTMLButtonElement[] = [];
+		for (const figure of figures) {
+			const code = figure.querySelector("pre");
+			if (!code || figure.querySelector(".code-copy")) continue;
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "code-copy";
+			button.textContent = "Copy";
+			button.setAttribute("aria-label", "Copy code");
+			button.addEventListener("click", async () => {
+				try {
+					await navigator.clipboard.writeText(code.innerText);
+					button.textContent = "Copied";
+				} catch {
+					button.textContent = "Press ⌘C";
+				}
+				window.setTimeout(() => {
+					button.textContent = "Copy";
+				}, 1500);
+			});
+			figure.appendChild(button);
+			buttons.push(button);
+		}
+		return () => {
+			for (const button of buttons) button.remove();
+		};
+	}, [html]);
+
 	// YouTube/Vimeo facades: swap the thumbnail for the player on click, so
 	// nothing loads from the provider until the reader asks for it.
 	useEffect(() => {
