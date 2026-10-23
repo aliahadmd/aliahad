@@ -59,7 +59,7 @@ function SeeAllLink({ to, children }: { to: string; children: string }) {
 	return (
 		<Link
 			to={to}
-			className="group mt-6 inline-flex items-center gap-1 font-mono text-xs text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+			className="group mt-6 inline-flex items-center gap-1 font-mono text-[11px] text-meta transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
 		>
 			{children}
 			<span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
@@ -104,7 +104,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
 			{posts.length > 0 && (
 				<section className="mt-20">
-					<h2 className="editorial-label text-sm text-neutral-400 dark:text-neutral-500">
+					<h2 className="editorial-label text-sm text-meta">
 						{featured ? "Featured writing" : "Writing"}
 					</h2>
 					<ul className="mt-5 space-y-3.5">
@@ -112,7 +112,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 							<li key={post.id}>
 								<Link
 									to={`/writing/${post.slug}`}
-									className="text-[15px] font-medium text-neutral-900 hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
+									className="text-base font-medium text-neutral-900 hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
 								>
 									{post.title}
 								</Link>
@@ -128,7 +128,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 				if (items.length === 0) return null;
 				return (
 					<section key={group.kind} className="mt-20">
-						<h2 className="editorial-label text-sm text-neutral-400 dark:text-neutral-500">
+						<h2 className="editorial-label text-sm text-meta">
 							{anyFeatured ? group.featuredHeading : group.label}
 						</h2>
 						<ProjectList projects={items} className="mt-5" />

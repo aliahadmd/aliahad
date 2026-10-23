@@ -258,7 +258,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 						)}
 
 						{entries.length === 0 && addingSection !== key ? (
-							<p className="mt-3 text-sm text-neutral-400">No entries.</p>
+							<p className="mt-3 text-sm text-meta">No entries.</p>
 						) : (
 							<ul className="mt-2 divide-y divide-neutral-100 dark:divide-neutral-800">
 								{entries.map((entry, index) => (
@@ -292,11 +292,11 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 															{entry.title}
 														</span>
 														{entry.subtitle && (
-															<span className="ml-2 text-neutral-400">{entry.subtitle}</span>
+															<span className="ml-2 text-meta">{entry.subtitle}</span>
 														)}
 													</p>
 													{(entry.period || entry.url) && (
-														<p className="mt-0.5 truncate text-xs text-neutral-400">
+														<p className="mt-0.5 truncate text-xs text-meta">
 															{[entry.period, entry.url].filter(Boolean).join(" · ")}
 														</p>
 													)}
@@ -307,7 +307,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 														onClick={() => move(entries, index, -1)}
 														disabled={index === 0}
 														aria-label={`Move ${entry.title} up`}
-														className="rounded px-1.5 py-0.5 text-neutral-400 hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100"
+														className="rounded px-1.5 py-0.5 text-meta hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100"
 													>
 														↑
 													</button>
@@ -316,7 +316,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 														onClick={() => move(entries, index, 1)}
 														disabled={index === entries.length - 1}
 														aria-label={`Move ${entry.title} down`}
-														className="rounded px-1.5 py-0.5 text-neutral-400 hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100"
+														className="rounded px-1.5 py-0.5 text-meta hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100"
 													>
 														↓
 													</button>

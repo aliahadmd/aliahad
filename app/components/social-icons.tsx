@@ -115,7 +115,7 @@ export function SocialLinks({
 						target={external ? "_blank" : undefined}
 						rel={external ? "noreferrer" : undefined}
 						aria-label={label}
-						className="text-neutral-400 transition-colors hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
+						className="text-meta transition-colors hover:text-neutral-600 dark:hover:text-neutral-300"
 					>
 						<Icon className="h-5 w-5" />
 					</a>

@@ -207,7 +207,7 @@ function WordCount({ editor }: { editor: Editor }) {
 	if (!words) return null;
 	const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 	return (
-		<p className="mt-2 text-right font-mono text-[11px] text-neutral-400 tabular-nums">
+		<p className="mt-2 text-right font-mono text-[11px] text-meta tabular-nums">
 			{words.toLocaleString()} words · {minutes} min read
 		</p>
 	);
@@ -279,7 +279,7 @@ export default function PostEditor({
 			attributes: {
 				"aria-label": "Post content",
 				class:
-					"prose prose-neutral max-w-none min-h-[60vh] pb-24 focus:outline-none dark:prose-invert prose-headings:font-semibold",
+					"prose prose-neutral max-w-none md:prose-lg min-h-[60vh] pb-24 focus:outline-none dark:prose-invert prose-headings:font-semibold",
 			},
 		},
 		onCreate: ({ editor: created }) => {
@@ -383,7 +383,7 @@ export default function PostEditor({
 							<button
 								type="button"
 								onClick={() => setUpload(IDLE_UPLOAD)}
-								className="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+								className="text-meta hover:text-neutral-700 dark:hover:text-neutral-200"
 							>
 								Dismiss
 							</button>

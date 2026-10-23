@@ -50,17 +50,17 @@ export default function Writing({ loaderData }: Route.ComponentProps) {
 				<h1 className="editorial-heading text-3xl">Writing</h1>
 				<a
 					href="/feed.xml"
-					className="font-mono text-xs text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+					className="font-mono text-[11px] text-meta hover:text-neutral-700 dark:hover:text-neutral-200"
 				>
 					RSS
 				</a>
 			</div>
 
-			{groups.length === 0 && <p className="mt-10 text-neutral-400">Nothing here yet.</p>}
+			{groups.length === 0 && <p className="mt-10 text-meta">Nothing here yet.</p>}
 
 			{groups.map(({ year, posts }) => (
 				<section key={year} className="mt-12">
-					<h2 className="editorial-label text-sm text-neutral-400 dark:text-neutral-500">
+					<h2 className="editorial-label text-sm text-meta">
 						{year}
 					</h2>
 					<ul className="mt-4 space-y-3.5">
@@ -68,7 +68,7 @@ export default function Writing({ loaderData }: Route.ComponentProps) {
 							<li key={post.id}>
 								<Link
 									to={`/writing/${post.slug}`}
-									className="text-[15px] font-medium text-neutral-900 hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
+									className="text-base font-medium text-neutral-900 hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
 								>
 									{post.title}
 								</Link>

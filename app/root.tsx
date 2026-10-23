@@ -23,6 +23,14 @@ export function Layout({ children }: { children: ReactNode }) {
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+				{/* The body face: fetched with the HTML instead of after the CSS */}
+				<link
+					rel="preload"
+					href="/fonts/source-serif-4/source-serif-4-latin-opsz-normal.woff2"
+					as="font"
+					type="font/woff2"
+					crossOrigin="anonymous"
+				/>
 				<link
 					rel="alternate"
 					type="application/rss+xml"
@@ -34,7 +42,7 @@ export function Layout({ children }: { children: ReactNode }) {
 				<Meta />
 				<Links />
 			</head>
-			<body className="bg-white font-serif text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
+			<body className="bg-white font-serif text-neutral-900 dark:bg-neutral-950 dark:antialiased dark:text-neutral-100">
 				<ThemeProvider>{children}</ThemeProvider>
 				<ScrollRestoration />
 				<Scripts />

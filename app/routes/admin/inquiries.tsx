@@ -67,7 +67,7 @@ export default function Inquiries({ loaderData }: Route.ComponentProps) {
 	return (
 		<main>
 			<h1 className="text-lg font-bold">Inquiries</h1>
-			<p className="mt-2 text-xs text-neutral-400">
+			<p className="mt-2 text-xs text-meta">
 				Messages from the contact form and “Contact to buy” buttons. Each also arrives by email; reply
 				from your mail app, then mark it replied.
 			</p>
@@ -89,7 +89,7 @@ export default function Inquiries({ loaderData }: Route.ComponentProps) {
 							}`}
 						>
 							{label}
-							<span className="ml-1.5 text-xs text-neutral-400">{total}</span>
+							<span className="ml-1.5 text-xs text-meta">{total}</span>
 						</button>
 					);
 				})}
@@ -105,7 +105,7 @@ export default function Inquiries({ loaderData }: Route.ComponentProps) {
 			)}
 
 			{visible.length === 0 ? (
-				<p className="mt-8 text-sm text-neutral-400">
+				<p className="mt-8 text-sm text-meta">
 					{filter === "new" ? "No new messages." : "Nothing here."}
 				</p>
 			) : (
@@ -127,12 +127,12 @@ export default function Inquiries({ loaderData }: Route.ComponentProps) {
 								</p>
 								<time
 									dateTime={inquiry.createdAt.toISOString()}
-									className="font-mono text-xs text-neutral-400"
+									className="font-mono text-xs text-meta"
 								>
 									{hydrated ? draftTime.format(inquiry.createdAt) : formatDate(inquiry.createdAt)}
 								</time>
 							</div>
-							<p className="mt-1 font-mono text-xs text-neutral-400 dark:text-neutral-500">
+							<p className="mt-1 font-mono text-xs text-meta">
 								{[
 									inquiry.projectName ? `About ${inquiry.projectName}` : "General",
 									inquiry.company,
@@ -181,7 +181,7 @@ export default function Inquiries({ loaderData }: Route.ComponentProps) {
 					))}
 				</ul>
 			)}
-			<p className="mt-10 text-xs text-neutral-400">
+			<p className="mt-10 text-xs text-meta">
 				Turn on “Contact to buy” per product in <Link to="/admin/projects" className="underline">Projects</Link>.
 			</p>
 		</main>

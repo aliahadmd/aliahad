@@ -15,11 +15,11 @@ export function ProjectGroupPage({ kind }: { kind: ProjectKind }) {
 	return (
 		<main>
 			<h1 className="editorial-heading text-3xl">{group.label}</h1>
-			<p className="mt-3 text-[15px] italic text-neutral-500 dark:text-neutral-400">
+			<p className="mt-3 text-base italic text-secondary">
 				{group.description}
 			</p>
 			{items.length === 0 ? (
-				<p className="mt-10 text-neutral-400">Nothing here yet.</p>
+				<p className="mt-10 text-meta">Nothing here yet.</p>
 			) : (
 				<ProjectList projects={items} className="mt-10" />
 			)}

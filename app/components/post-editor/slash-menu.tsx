@@ -50,7 +50,7 @@ export function SlashMenu({ items, command, ref }: SlashMenuProps) {
 			className="editor-popover max-h-80 w-72 overflow-y-auto p-1"
 		>
 			{items.length === 0 ? (
-				<p className="px-3 py-2 text-sm text-neutral-400">No matching blocks</p>
+				<p className="px-3 py-2 text-sm text-meta">No matching blocks</p>
 			) : (
 				items.map((item, index) => (
 					<button

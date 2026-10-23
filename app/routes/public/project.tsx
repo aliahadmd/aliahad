@@ -136,7 +136,7 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
 	return tags;
 }
 
-const factLabelClass = "font-mono text-[11px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500";
+const factLabelClass = "font-mono text-[11px] uppercase tracking-wide text-meta";
 
 function Facts({ project }: { project: DetailProject }) {
 	const facts: { label: string; value: string }[] = [];
@@ -212,7 +212,7 @@ function Actions({ project, withLinks = true }: { project: DetailProject; withLi
 					href={link.url}
 					target="_blank"
 					rel="noreferrer"
-					className="inline-flex items-center gap-1 px-1 font-mono text-xs text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+					className="inline-flex items-center gap-1 px-1 font-mono text-[11px] text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 				>
 					{link.label}
 					<ArrowUpRightIcon className="h-3 w-3" />
@@ -264,7 +264,7 @@ function ClosingActions({ project }: { project: DetailProject }) {
 			<div>
 				<p className="editorial-heading text-lg text-neutral-900 dark:text-neutral-100">{project.name}</p>
 				{hasPricing(project.details) && (
-					<p className="mt-1 font-mono text-xs text-neutral-500 dark:text-neutral-400">{formatPrice(details)}</p>
+					<p className="mt-1 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">{formatPrice(details)}</p>
 				)}
 			</div>
 			<Actions project={project} withLinks={false} />
@@ -296,12 +296,12 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 					{details && (
 						<div className="flex flex-wrap items-center gap-2">
 							{hasPricing(project.details) && (
-								<span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-mono text-xs text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+								<span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-mono text-[11px] text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
 									{formatPrice(details)}
 								</span>
 							)}
 							{details.availability !== "available" && (
-								<span className="rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-xs text-orange-700 dark:bg-orange-950 dark:text-orange-300">
+								<span className="rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-[11px] text-orange-700 dark:bg-orange-950 dark:text-orange-300">
 									{AVAILABILITY_LABELS[details.availability]}
 								</span>
 							)}
@@ -309,7 +309,7 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 					)}
 					<h1 className="editorial-heading mt-3 text-3xl md:text-4xl">{project.name}</h1>
 					{project.tagline && (
-						<p className="mt-3 text-[17px] italic text-neutral-500 dark:text-neutral-400">
+						<p className="mt-3 text-[17px] italic text-secondary">
 							{project.tagline}
 						</p>
 					)}
@@ -340,7 +340,7 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 						{project.tags.map((tag) => (
 							<li
 								key={tag}
-								className="rounded-full border border-neutral-200 px-2.5 py-0.5 font-mono text-xs text-neutral-500 dark:border-neutral-800 dark:text-neutral-400"
+								className="rounded-full border border-neutral-200 px-2.5 py-0.5 font-mono text-[11px] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400"
 							>
 								{tag}
 							</li>
@@ -360,7 +360,7 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 						{previous && (
 							<Link to={projectPath(previous)} className="group block">
 								<span className={factLabelClass}>← Previous</span>
-								<span className="mt-1 block text-[15px] font-medium text-neutral-900 group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
+								<span className="mt-1 block text-base font-medium text-neutral-900 group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
 									{previous.name}
 								</span>
 							</Link>
@@ -370,7 +370,7 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 						{next && (
 							<Link to={projectPath(next)} className="group block">
 								<span className={factLabelClass}>Next →</span>
-								<span className="mt-1 block text-[15px] font-medium text-neutral-900 group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
+								<span className="mt-1 block text-base font-medium text-neutral-900 group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
 									{next.name}
 								</span>
 							</Link>

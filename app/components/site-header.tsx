@@ -94,7 +94,7 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
 							<MenuIcon />
 						</button>
 						{pathname !== "/" && (
-							<nav className="flex min-w-0 items-center gap-2 text-sm text-neutral-400">
+							<nav className="flex min-w-0 items-center gap-2 text-sm text-meta">
 								<Link to="/" className={breadcrumbLinkClass}>
 									{name}
 								</Link>

@@ -49,7 +49,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 					New post
 				</Link>
 			</div>
-			<p className="mt-2 text-xs text-neutral-400">
+			<p className="mt-2 text-xs text-meta">
 				Star a post to feature it on the home page (published posts only).
 			</p>
 
@@ -63,7 +63,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 			)}
 
 			{posts.length === 0 ? (
-				<p className="mt-8 text-sm text-neutral-400">
+				<p className="mt-8 text-sm text-meta">
 					No posts yet. Write your first one.
 				</p>
 			) : (
@@ -84,7 +84,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 									<p className="truncate text-sm font-medium text-neutral-900 group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
 										{post.title}
 									</p>
-									<p className="mt-0.5 text-xs text-neutral-400">
+									<p className="mt-0.5 text-xs text-meta">
 										Updated {formatDate(post.updatedAt)} · ♥ {post.likesCount}
 									</p>
 								</div>

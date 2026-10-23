@@ -176,7 +176,7 @@ export function PostForm({
 					</label>
 					<div className="min-w-0 flex-1">
 						<div className="flex items-center">
-							<span className="pl-2 font-mono text-xs text-neutral-400">/writing/</span>
+							<span className="pl-2 font-mono text-xs text-meta">/writing/</span>
 							<input
 								id="post-slug"
 								type="text"
@@ -215,7 +215,7 @@ export function PostForm({
 							{...register("featured")}
 						/>
 						Show on the home page
-						<span className="text-xs text-neutral-400">(once published)</span>
+						<span className="text-xs text-meta">(once published)</span>
 					</label>
 				</div>
 			</div>
@@ -258,7 +258,7 @@ export function PostForm({
 					<button type="submit" disabled={isSubmitting} className={`${primaryButtonClass} px-4 py-2`}>
 						{isSubmitting ? "Saving…" : submitLabel}
 					</button>
-					<span className="hidden text-xs text-neutral-400 sm:inline" aria-live="polite">
+					<span className="hidden text-xs text-meta sm:inline" aria-live="polite">
 						{saved ? (
 							<span className="text-emerald-600 dark:text-emerald-400">Saved ✓</span>
 						) : isDirty ? (

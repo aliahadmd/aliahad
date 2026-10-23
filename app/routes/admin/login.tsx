@@ -157,7 +157,7 @@ export default function Login({ loaderData }: Route.ComponentProps) {
 				) : (
 					<form onSubmit={verifyCode} noValidate>
 						<p className="mt-6 text-sm text-neutral-500 dark:text-neutral-400">{message}</p>
-						<p className="mt-2 break-all text-xs text-neutral-400">{email}</p>
+						<p className="mt-2 break-all text-xs text-meta">{email}</p>
 						<label
 							htmlFor="code"
 							className="mt-5 block text-xs font-medium text-neutral-500 dark:text-neutral-400"

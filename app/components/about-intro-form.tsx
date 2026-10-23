@@ -231,7 +231,7 @@ export function AboutIntroForm({ published, draft, draftSavedAt, publishedAt }: 
 					>
 						{busy === "publish" ? "Publishing…" : "Publish"}
 					</button>
-					<span className="hidden text-xs text-neutral-400 sm:inline" aria-live="polite">
+					<span className="hidden text-xs text-meta sm:inline" aria-live="polite">
 						{notice ? <span className="text-emerald-600 dark:text-emerald-400">{notice}</span> : status}
 					</span>
 				</div>

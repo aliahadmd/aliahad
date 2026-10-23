@@ -58,7 +58,7 @@ export default function PostEdit({ loaderData }: Route.ComponentProps) {
 	return (
 		<main>
 			<div className="flex items-center justify-between">
-				<h1 className="text-sm text-neutral-400 dark:text-neutral-500">Edit post</h1>
+				<h1 className="text-sm text-meta">Edit post</h1>
 				{/* Drafts open as an admin-only preview of the last saved version */}
 				<Link
 					to={`/writing/${post.slug}`}

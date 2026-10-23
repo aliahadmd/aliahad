@@ -209,7 +209,7 @@ export function PostBody({ html }: { html: string }) {
 		<>
 			<div
 				ref={ref}
-				className="prose prose-neutral max-w-none prose-headings:font-semibold prose-a:underline-offset-4 dark:prose-invert [&_.mermaid-diagram_svg]:h-auto [&_.mermaid-diagram_svg]:max-w-full"
+				className="prose prose-neutral max-w-none md:prose-lg prose-headings:font-semibold dark:prose-invert [&_.mermaid-diagram_svg]:h-auto [&_.mermaid-diagram_svg]:max-w-full"
 				dangerouslySetInnerHTML={{ __html: html }}
 			/>
 			<ImageLightbox containerRef={ref} html={html} />

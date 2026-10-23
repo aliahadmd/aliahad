@@ -33,7 +33,7 @@ export default function ProjectNew() {
 
 	return (
 		<main>
-			<h1 className="text-sm text-neutral-400 dark:text-neutral-500">
+			<h1 className="text-sm text-meta">
 				New {kind === "product" ? "product" : "work"}
 			</h1>
 			<div className="mt-6">

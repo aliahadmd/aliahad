@@ -34,8 +34,8 @@ export function ShowcaseView({ editor, node, getPos }: ReactNodeViewProps) {
 			className="my-8 rounded-xl border border-neutral-200 p-3 dark:border-neutral-800"
 		>
 			<div contentEditable={false} className="not-prose mb-3 flex items-baseline justify-between gap-3 px-1">
-				<span className="font-mono text-[11px] uppercase tracking-wide text-neutral-400">Showcase</span>
-				<span className="text-xs text-neutral-400">On wide screens the media stays pinned while the text scrolls</span>
+				<span className="font-mono text-[11px] uppercase tracking-wide text-meta">Showcase</span>
+				<span className="text-xs text-meta">On wide screens the media stays pinned while the text scrolls</span>
 			</div>
 			<NodeViewContent className="flex flex-col gap-3" />
 			<button type="button" contentEditable={false} onClick={addStep} className={`${toolClass} not-prose mt-2`}>

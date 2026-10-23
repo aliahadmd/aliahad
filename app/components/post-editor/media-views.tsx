@@ -53,7 +53,7 @@ export function AudioView({ node, updateAttributes, selected }: ReactNodeViewPro
 					aria-label="Audio title"
 					className="min-w-0 flex-1 border-0 bg-transparent p-0 font-semibold text-neutral-900 placeholder:text-neutral-300 focus:outline-none dark:text-neutral-100 dark:placeholder:text-neutral-600"
 				/>
-				{length && <span className="font-mono text-xs text-neutral-400">{length}</span>}
+				{length && <span className="font-mono text-xs text-meta">{length}</span>}
 			</div>
 			<audio src={src ?? undefined} controls preload="metadata" className="mt-2 w-full" />
 		</NodeViewWrapper>

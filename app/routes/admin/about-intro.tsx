@@ -26,7 +26,7 @@ export default function AboutIntro({ loaderData }: Route.ComponentProps) {
 		<main>
 			<Link
 				to="/admin/about"
-				className="text-sm text-neutral-400 transition-colors hover:text-neutral-900 dark:text-neutral-500 dark:hover:text-neutral-100"
+				className="text-sm text-meta transition-colors hover:text-neutral-900 dark:hover:text-neutral-100"
 			>
 				← About page
 			</Link>

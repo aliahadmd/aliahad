@@ -16,16 +16,16 @@ function ProjectRow({ project }: { project: ProjectSummary }) {
 	const fact = rowFact(project);
 	return (
 		<Link to={projectPath(project)} className="group flex items-baseline justify-between gap-4">
-			<span className="min-w-0 text-[15px]">
+			<span className="min-w-0 text-base">
 				<span className="font-medium text-neutral-900 transition-colors group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
 					{project.name}
 				</span>
 				{project.tagline && (
-					<span className="ml-2 italic text-neutral-400">{project.tagline}</span>
+					<span className="ml-2 italic text-secondary">{project.tagline}</span>
 				)}
 			</span>
 			{fact && (
-				<span className="shrink-0 font-mono text-xs text-neutral-400 transition-colors group-hover:text-neutral-700 dark:text-neutral-500 dark:group-hover:text-neutral-300">
+				<span className="shrink-0 font-mono text-[11px] text-meta transition-colors group-hover:text-neutral-700 dark:group-hover:text-neutral-300">
 					{fact}
 				</span>
 			)}
@@ -55,7 +55,7 @@ export function ProjectGroups({ projects }: { projects: ProjectSummary[] }) {
 				if (groupProjects.length === 0) return null;
 				return (
 					<div key={kind}>
-						<h3 className="font-mono text-xs text-neutral-400 dark:text-neutral-500">
+						<h3 className="font-mono text-[11px] text-meta">
 							{label}
 						</h3>
 						<ProjectList projects={groupProjects} className="mt-4" />

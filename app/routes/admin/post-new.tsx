@@ -31,7 +31,7 @@ export default function PostNew() {
 
 	return (
 		<main>
-			<h1 className="text-sm text-neutral-400 dark:text-neutral-500">New post</h1>
+			<h1 className="text-sm text-meta">New post</h1>
 			<div className="mt-6">
 				<PostForm
 					autoSlug

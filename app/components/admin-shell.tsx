@@ -260,7 +260,7 @@ export function AdminShell({
 						<LogoutIcon />
 						Log out
 					</button>
-					<div className="mt-1 flex items-center justify-between px-3 text-xs text-neutral-400">
+					<div className="mt-1 flex items-center justify-between px-3 text-xs text-meta">
 						Theme
 						<ThemeToggle />
 					</div>

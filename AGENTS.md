@@ -153,7 +153,17 @@ read current values before writing production data.
 - Shared form classes live in `app/lib/styles.ts` (`inputClass`,
   `primaryButtonClass` — add `px-*/py-*` at the call site).
 - Dark mode is class-based (`@custom-variant dark` in `app/app.css`); every
-  color utility needs a `dark:` variant. The inline script in `app/root.tsx`
+  color utility needs a `dark:` variant, except the text tones below.
+- **Typography:** Source Serif 4 (variable weight + optical size, self-hosted
+  in `public/fonts/source-serif-4`, Latin subsets, upright Latin preloaded in
+  `root.tsx`) for everything; Departure Mono for small labels/dates, only at
+  `text-[11px]` (its pixel grid; 12px blurs). Secondary text uses the
+  semantic tones `text-secondary` (taglines, subtitles) and `text-meta`
+  (dates, labels, hints), which carry their own dark values and pass WCAG AA;
+  don't reintroduce `text-neutral-400` for readable text (2.6:1 on white).
+  Running text uses old-style figures; headings, tables and `.font-mono`
+  force lining tabular figures. Long-form bodies are `md:prose-lg` (18px)
+  in both `PostBody` and the editor. The inline script in `app/root.tsx`
   applies the class pre-paint — keep `suppressHydrationWarning` on `<html>`.
 - Auth is an HMAC-signed cookie carrying a session id that must also be live
   in `admin_sessions` (`app/lib/session.server.ts`), issued after OTP

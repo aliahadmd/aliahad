@@ -162,7 +162,7 @@ export function BlockMenu({
 		>
 			{isText && (
 				<>
-					<p className="px-2 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wide text-neutral-400">
+					<p className="px-2 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wide text-meta">
 						Turn into
 					</p>
 					<div className="max-h-56 overflow-y-auto">

@@ -75,7 +75,7 @@ export default function Post({ loaderData }: Route.ComponentProps) {
 		<main>
 			{preview && <PreviewBanner />}
 			<article>
-				<p className="text-sm text-neutral-400">{formatDate(published)}</p>
+				<p className="text-sm text-meta">{formatDate(published)}</p>
 				<h1 className="editorial-heading mt-2 text-2xl md:text-[28px]">{post.title}</h1>
 				{/* Likes only count on published posts */}
 				{!preview && (
@@ -91,7 +91,7 @@ export default function Post({ loaderData }: Route.ComponentProps) {
 			{readNext.length > 0 && (
 				<aside className="mt-20 border-t border-neutral-100 pt-8 dark:border-neutral-800">
 					<span aria-hidden="true" className="block h-0.5 w-4 bg-orange-500" />
-					<h2 className="editorial-label mt-4 text-sm text-neutral-400 dark:text-neutral-500">
+					<h2 className="editorial-label mt-4 text-sm text-meta">
 						Read next
 					</h2>
 					<ul className="mt-4 space-y-3.5">
@@ -99,7 +99,7 @@ export default function Post({ loaderData }: Route.ComponentProps) {
 							<li key={next.id}>
 								<Link
 									to={`/writing/${next.slug}`}
-									className="text-[15px] font-medium text-neutral-900 hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
+									className="text-base font-medium text-neutral-900 hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
 								>
 									{next.title}
 								</Link>

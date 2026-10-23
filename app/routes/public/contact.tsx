@@ -98,12 +98,12 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
 		return (
 			<main>
 				<h1 className="editorial-heading text-3xl">Thanks — message sent</h1>
-				<p className="mt-4 text-[15px] text-neutral-600 dark:text-neutral-300">
+				<p className="mt-4 text-base text-neutral-600 dark:text-neutral-300">
 					You’ll get a reply at the email address you gave.
 				</p>
 				<Link
 					to={product ? projectPath(product) : "/"}
-					className="mt-8 inline-block font-mono text-xs text-neutral-400 transition-colors hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+					className="mt-8 inline-block font-mono text-[11px] text-meta transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
 				>
 					← Back to {product ? product.name : "home"}
 				</Link>
@@ -116,7 +116,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
 			<h1 className="editorial-heading text-3xl">
 				{product ? `Get ${product.name}` : "Contact"}
 			</h1>
-			<p className="mt-3 text-[15px] italic text-neutral-500 dark:text-neutral-400">
+			<p className="mt-3 text-base italic text-secondary">
 				{product
 					? "Tell me about your team and how you'd use it — I'll reply with pricing and next steps."
 					: "Questions, licensing or team pricing — send a message and I'll reply by email."}
@@ -194,7 +194,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
 					<button type="submit" disabled={isSubmitting} className={`${primaryButtonClass} px-4 py-2`}>
 						{isSubmitting ? "Sending…" : "Send message"}
 					</button>
-					<p className="text-xs text-neutral-400 dark:text-neutral-500">
+					<p className="text-xs text-meta">
 						Your details are only used to reply to you.
 					</p>
 				</div>

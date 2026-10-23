@@ -37,7 +37,7 @@ function rowDetails(project: ProjectSummary): string {
 }
 
 const rowButtonClass =
-	"rounded px-1.5 py-0.5 text-neutral-400 hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100";
+	"rounded px-1.5 py-0.5 text-meta hover:text-neutral-900 disabled:opacity-30 dark:hover:text-neutral-100";
 
 export default function Projects({ loaderData }: Route.ComponentProps) {
 	const { projects } = loaderData;
@@ -83,7 +83,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 				</div>
 			</div>
 
-			<p className="mt-2 text-xs text-neutral-400">
+			<p className="mt-2 text-xs text-meta">
 				Star items to feature them on the home page; every published item has its own page and is
 				listed on /products or /work.
 			</p>
@@ -98,7 +98,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 			)}
 
 			{projects.length === 0 ? (
-				<p className="mt-8 text-sm text-neutral-400">No projects yet.</p>
+				<p className="mt-8 text-sm text-meta">No projects yet.</p>
 			) : (
 				<div className="mt-8 space-y-10">
 					{PROJECT_GROUPS.map(({ kind, label }) => {
@@ -106,7 +106,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 						if (groupProjects.length === 0) return null;
 						return (
 							<section key={kind}>
-								<h2 className="text-sm text-neutral-400 dark:text-neutral-500">{label}</h2>
+								<h2 className="text-sm text-meta">{label}</h2>
 								<ul className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
 									{groupProjects.map((project, index) => (
 										<li key={project.id} className="flex items-center justify-between gap-4 py-3">
@@ -121,10 +121,10 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 														{project.name}
 													</span>
 													{project.tagline && (
-														<span className="ml-2 italic text-neutral-400">{project.tagline}</span>
+														<span className="ml-2 italic text-meta">{project.tagline}</span>
 													)}
 												</p>
-												<p className="mt-0.5 truncate font-mono text-xs text-neutral-400 dark:text-neutral-500">
+												<p className="mt-0.5 truncate font-mono text-xs text-meta">
 													{rowDetails(project)}
 												</p>
 											</Link>

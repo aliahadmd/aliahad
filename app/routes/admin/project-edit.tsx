@@ -59,7 +59,7 @@ export default function ProjectEdit({ loaderData }: Route.ComponentProps) {
 			<div className="flex items-center justify-between">
 				<Link
 					to="/admin/projects"
-					className="text-sm text-neutral-400 transition-colors hover:text-neutral-900 dark:text-neutral-500 dark:hover:text-neutral-100"
+					className="text-sm text-meta transition-colors hover:text-neutral-900 dark:hover:text-neutral-100"
 				>
 					← Projects
 				</Link>

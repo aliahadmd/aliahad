@@ -356,7 +356,7 @@ export function ProjectForm({
 
 				<PropertyRow label="URL" htmlFor="project-slug" error={errors.slug?.message}>
 					<div className="flex items-center">
-						<span className="pl-2 font-mono text-xs text-neutral-400">{group.path}/</span>
+						<span className="pl-2 font-mono text-xs text-meta">{group.path}/</span>
 						<input
 							id="project-slug"
 							type="text"
@@ -578,15 +578,15 @@ export function ProjectForm({
 							{...register("featured")}
 						/>
 						Show on the home page
-						<span className="text-xs text-neutral-400">(once published)</span>
+						<span className="text-xs text-meta">(once published)</span>
 					</label>
 				</div>
 			</div>
 
 			{/* Cover */}
 			<section className="mt-6">
-				<h2 className="text-xs font-medium text-neutral-400 dark:text-neutral-500">Cover image</h2>
-				<p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
+				<h2 className="text-xs font-medium text-meta">Cover image</h2>
+				<p className="mt-0.5 text-xs text-meta">
 					Shown under the header and in link previews. 1200 × 630 or wider works best.
 				</p>
 				<div className="mt-3 flex flex-wrap items-center gap-3">
@@ -621,8 +621,8 @@ export function ProjectForm({
 
 			{/* Highlights */}
 			<section className="mt-8">
-				<h2 className="text-xs font-medium text-neutral-400 dark:text-neutral-500">Highlights</h2>
-				<p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
+				<h2 className="text-xs font-medium text-meta">Highlights</h2>
+				<p className="mt-0.5 text-xs text-meta">
 					2–4 short results shown as a strip, e.g. “10k+” · “monthly users”.
 				</p>
 				<div className="mt-3 flex flex-col gap-2">
@@ -676,8 +676,8 @@ export function ProjectForm({
 
 			{/* Extra links */}
 			<section className="mt-8">
-				<h2 className="text-xs font-medium text-neutral-400 dark:text-neutral-500">More links</h2>
-				<p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
+				<h2 className="text-xs font-medium text-meta">More links</h2>
+				<p className="mt-0.5 text-xs text-meta">
 					Secondary links next to the button: source code, docs, press…
 				</p>
 				<div className="mt-3 flex flex-col gap-2">
@@ -765,7 +765,7 @@ export function ProjectForm({
 					<button type="submit" disabled={isSubmitting || uploading} className={`${primaryButtonClass} px-4 py-2`}>
 						{isSubmitting ? "Saving…" : submitLabel}
 					</button>
-					<span className="hidden text-xs text-neutral-400 sm:inline" aria-live="polite">
+					<span className="hidden text-xs text-meta sm:inline" aria-live="polite">
 						{saved ? (
 							<span className="text-emerald-600 dark:text-emerald-400">Saved ✓</span>
 						) : isDirty ? (

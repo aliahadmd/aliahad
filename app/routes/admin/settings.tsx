@@ -287,12 +287,12 @@ function UnusedMedia({
 			<h2 className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
 				Unused uploads
 			</h2>
-			<p className="mt-1 text-xs text-neutral-400">
+			<p className="mt-1 text-xs text-meta">
 				Images, audio and video not referenced by any post, the about text, or the avatar.
 			</p>
 			{error && <p className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 			{images.length === 0 ? (
-				<p className="mt-4 text-sm text-neutral-400">Nothing to clean up.</p>
+				<p className="mt-4 text-sm text-meta">Nothing to clean up.</p>
 			) : (
 				<ul className="mt-4 divide-y divide-neutral-100 dark:divide-neutral-800">
 					{images.map((image) => (

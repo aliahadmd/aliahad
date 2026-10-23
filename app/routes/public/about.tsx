@@ -66,13 +66,13 @@ function EntrySection({ label, entries }: { label: string; entries: AboutEntry[]
 	if (entries.length === 0) return null;
 	return (
 		<section className="mt-16">
-			<h2 className="editorial-label text-sm text-neutral-400 dark:text-neutral-500">
+			<h2 className="editorial-label text-sm text-meta">
 				{label}
 			</h2>
 			<ul className="mt-5 space-y-3.5">
 				{entries.map((entry) => (
 					<li key={entry.id} className="flex items-baseline justify-between gap-4">
-						<div className="min-w-0 text-[15px]">
+						<div className="min-w-0 text-base">
 							{entry.url ? (
 								<a
 									href={entry.url}
@@ -81,7 +81,7 @@ function EntrySection({ label, entries }: { label: string; entries: AboutEntry[]
 									className="inline-flex items-center gap-1 font-medium text-neutral-900 transition-colors hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400"
 								>
 									{entry.title}
-									<ArrowUpRightIcon className="h-3 w-3 text-neutral-400" />
+									<ArrowUpRightIcon className="h-3 w-3 text-meta" />
 								</a>
 							) : (
 								<span className="font-medium text-neutral-900 dark:text-neutral-100">
@@ -89,13 +89,13 @@ function EntrySection({ label, entries }: { label: string; entries: AboutEntry[]
 								</span>
 							)}
 							{entry.subtitle && (
-								<span className="ml-2 italic text-neutral-400">
+								<span className="ml-2 italic text-secondary">
 									{entry.subtitle}
 								</span>
 							)}
 						</div>
 						{entry.period && (
-							<span className="shrink-0 font-mono text-xs text-neutral-400 dark:text-neutral-500">
+							<span className="shrink-0 font-mono text-[11px] text-meta">
 								{entry.period}
 							</span>
 						)}
@@ -150,7 +150,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
 
 			{projects.length > 0 && (
 				<section className="mt-16">
-					<h2 className="editorial-label text-sm text-neutral-400 dark:text-neutral-500">
+					<h2 className="editorial-label text-sm text-meta">
 						Projects
 					</h2>
 					<ProjectGroups projects={projects} />

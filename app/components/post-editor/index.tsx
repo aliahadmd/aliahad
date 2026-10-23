@@ -9,7 +9,7 @@ export type { PostEditorHandle } from "./post-editor.client";
 const Editor = lazy(() => import("./post-editor.client"));
 
 const fallback = (
-	<div className="flex min-h-[60vh] items-start pt-2 text-sm text-neutral-400">Loading editor…</div>
+	<div className="flex min-h-[60vh] items-start pt-2 text-sm text-meta">Loading editor…</div>
 );
 
 export function PostEditor(props: PostEditorProps) {
