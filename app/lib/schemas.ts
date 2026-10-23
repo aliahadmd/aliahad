@@ -79,6 +79,16 @@ const storedContentSchema = z
 		"The post is too large to save",
 	);
 
+/**
+ * The editor document is required (no markdown-only saves any more). The
+ * form value starts as null until the editor has loaded, so null is
+ * accepted as *input* and rejected with a message; output is never null.
+ */
+const requiredDocumentSchema = storedContentSchema
+	.nullable()
+	.refine((value) => value !== null, "The editor hasn't finished loading — try again")
+	.transform((value) => value as StoredContent);
+
 export const postInputSchema = z.object({
 	title: z.string().trim().min(1, "Title is required").max(200),
 	slug: z
@@ -90,8 +100,8 @@ export const postInputSchema = z.object({
 	excerpt: optionalText(500),
 	// Markdown export of the document (summaries, backups); see posts.content
 	content: z.string().max(200_000),
-	// The editor document itself; null only for legacy markdown-only saves
-	contentJson: storedContentSchema.nullable(),
+	// The editor document itself (source of truth)
+	contentJson: requiredDocumentSchema,
 	status: z.enum(["draft", "published"]),
 	featured: z.boolean(),
 });
@@ -179,7 +189,7 @@ export const settingsInputSchema = z.object({
 export const aboutTextSchema = z.object({
 	// Markdown export (backup, media-reference scans)
 	about: z.string().max(200_000),
-	aboutJson: storedContentSchema.nullable(),
+	aboutJson: requiredDocumentSchema,
 });
 
 export const aboutEntryInputSchema = z.object({

@@ -4,7 +4,7 @@ import { ImageLightbox } from "./image-lightbox";
 import { useTheme } from "~/lib/theme";
 import "katex/dist/katex.min.css";
 
-// Mirrors MERMAID_CLASS in ~/lib/markdown.server (not importable client-side)
+// Placeholder class emitted by ~/lib/editor/render.server for mermaid code blocks
 const MERMAID_SELECTOR = ".mermaid-diagram[data-source]";
 
 let renderCount = 0;

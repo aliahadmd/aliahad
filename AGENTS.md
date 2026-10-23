@@ -41,10 +41,10 @@ Cloudflare Email Service. Production secret: `SESSION_SECRET`.
 - Post bodies are **Tiptap JSON** (`posts.content_json`, `{ version, doc }`,
   see `app/lib/editor/format.ts`) rendered to HTML **on the server** by
   `renderPostHtml` (`app/lib/editor/render.server.ts`: Tiptap static
-  renderer + Shiki + KaTeX) in loaders and the RSS feed. Legacy posts with
-  `content_json` null fall back to `renderMarkdown`
-  (`app/lib/markdown.server.tsx`); the About intro goes through the same
-  `renderPostHtml`. The browser only receives HTML (`PostBody`) and lazily
+  renderer + Shiki + KaTeX) in loaders and the RSS feed, as is the About
+  intro (`settings.about_json`). There is no markdown renderer: every stored
+  document is editor JSON (the markdown `content`/`about` columns are a
+  write-only export). The browser only receives HTML (`PostBody`) and lazily
   enhances it (Mermaid, players, embeds, code copy, image zoom).
 - `workers/app.ts` is the Worker entry: a first middleware 301s
   `www.<CANONICAL_ORIGIN>` to the canonical host and adds `nosniff` + HSTS to
@@ -76,7 +76,6 @@ app/lib/editor/render.server.ts  JSON → HTML (static renderer, Shiki, KaTeX, m
 app/lib/editor/media-nodes.ts    Video / Audio / VideoEmbed nodes + MediaImage (width/height/GIF still)
 app/lib/media.ts             Upload rules: MIME → kind/ext/containers, size limits, magic-byte sniffing, key pattern
 app/lib/embeds.ts            YouTube/Vimeo URL parsing + player/watch URLs (shared by editor, API, renderer)
-app/lib/markdown.server.tsx  Legacy markdown pipeline (GFM, KaTeX, raw HTML) → HTML string
 app/lib/api-client.ts        apiRequest(): browser fetch wrapper for /api (network + HTTP errors as values)
 app/lib/public-layout.ts     usePublicLayoutData()/findPublicLayoutData(): settings+projects+origin loaded once by the public layout
 app/lib/site.ts              Site constants (locale, list limits, notice timing)
@@ -167,7 +166,7 @@ read current values before writing production data.
    verify UI changes against the real production build
    (`pnpm build && pnpm exec vite preview`) before deploying.
 2. **The block editor reads its content on mount only.** `PostEditor`'s
-   `initialContent`/`legacyMarkdown` are ignored afterwards; remount with a
+   `initialContent` is ignored afterwards; remount with a
    new `key` to replace the document (see draft restore in `post-form.tsx`).
 3. **Vite dep re-optimization:** installing a package while `pnpm dev` runs
    can transiently load two React copies ("Invalid hook call"). Restart the
@@ -185,14 +184,15 @@ read current values before writing production data.
    server write — restoring it is always an explicit choice. New code
    languages go in `CODE_LANGUAGES` (+ a Shiki grammar import in
    `render.server.ts`).
-6. **Markdown rendering** (`app/lib/markdown.server.tsx`): everything,
-   including KaTeX, renders on the server; importing react-markdown/rehype
-   into a client component re-adds ~500 KB to public pages. Mermaid blocks
-   become `.mermaid-diagram[data-source]` placeholders that `PostBody`
-   upgrades after hydration (re-rendered on theme change,
-   `suppressErrorRendering` so bad diagrams keep the source fallback).
-   `rehype-raw` is enabled because content is single-admin-trusted — do not
-   render untrusted markdown through it.
+6. **Rendering stays on the server.** Shiki, KaTeX and the Tiptap static
+   renderer must never be imported into client components (that re-adds
+   hundreds of KB to public pages). Mermaid blocks become
+   `.mermaid-diagram[data-source]` placeholders that `PostBody` upgrades
+   after hydration (re-rendered on theme change, `suppressErrorRendering` so
+   bad diagrams keep the source fallback). There is no raw-HTML node: the
+   renderer only emits markup from explicit node/mark mappings. The
+   markdown columns are exports for backups/summaries — nothing renders
+   them, and nothing should start to.
 7. **Auth config guard:** OTP verification and `isAuthenticated` hard-fail
    when `SESSION_SECRET`/`ADMIN_EMAIL` are missing. Request-code logs and
    returns a generic response when Email Service is misconfigured.

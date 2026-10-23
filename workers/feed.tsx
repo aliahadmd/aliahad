@@ -18,37 +18,15 @@ function escapeCdata(value: string): string {
 
 const SUMMARY_MAX_LENGTH = 240;
 
-/**
- * Plain-text excerpt for <description>. Strips markdown syntax only where it
- * is syntax (line prefixes, paired emphasis, fences, math), so hyphens,
- * underscores and dollar signs inside ordinary words survive.
- */
-/** Editor posts summarize from document text; legacy posts from their markdown. */
+/** Plain-text excerpt for <description>, from the document's visible text. */
 function summarizePost(post: Post): string {
 	const stored = parseStoredContent(post.contentJson);
-	return stored ? truncateSummary(documentPlainText(stored.doc)) : summarizeMarkdown(post.content);
+	return stored ? truncateSummary(documentPlainText(stored.doc)) : "";
 }
 
 function truncateSummary(summary: string): string {
 	if (summary.length <= SUMMARY_MAX_LENGTH) return summary;
 	return `${summary.slice(0, SUMMARY_MAX_LENGTH - 3).trimEnd()}...`;
-}
-
-function summarizeMarkdown(markdown: string): string {
-	const summary = markdown
-		.replace(/^(```|~~~)[\s\S]*?^\1\s*$/gm, " ") // fenced code blocks
-		.replace(/\$\$[\s\S]*?\$\$/g, " ") // display math
-		.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1") // images -> alt text
-		.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1") // links -> link text
-		.replace(/<[^>]*>/g, " ") // raw HTML tags
-		.replace(/^\s{0,3}(#{1,6}|>+|[-*+]|\d+[.)])\s+/gm, "") // headings, quotes, lists
-		.replace(/^\s{0,3}([-*_])(\s*\1){2,}\s*$/gm, " ") // thematic breaks
-		.replace(/(\*\*|__|~~)(\S(?:.*?\S)?)\1/g, "$2") // strong / strikethrough
-		.replace(/(^|[^\w*])[*_](\S(?:.*?\S)?)[*_](?=[^\w*]|$)/g, "$1$2") // emphasis
-		.replace(/`([^`]*)`/g, "$1") // inline code
-		.replace(/\s+/g, " ")
-		.trim();
-	return truncateSummary(summary);
 }
 
 export async function renderRssFeed({

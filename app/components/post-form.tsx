@@ -297,13 +297,6 @@ export function PostForm({
 				</div>
 			</div>
 
-						{!autoSlug && defaultValues.contentJson === null && (
-				<p className="mt-4 rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
-					Written with the old editor and converted for editing. It keeps rendering as before
-					until you save, then switches to the new format.
-				</p>
-			)}
-
 			<div className="mt-6">
 				<Controller
 					control={control}
@@ -312,7 +305,6 @@ export function PostForm({
 						<PostEditor
 							key={editorSeed.key}
 							initialContent={editorSeed.content}
-							legacyMarkdown={defaultValues.content}
 							onChange={field.onChange}
 							onReady={setEditorHandle}
 							// Editor-made changes (markdown import, trailing paragraph)

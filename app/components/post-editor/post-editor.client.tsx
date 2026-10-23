@@ -39,15 +39,13 @@ export type PostEditorHandle = {
 };
 
 export type PostEditorProps = {
-	/** The stored document, or null for a legacy markdown-only post */
+	/** The stored document, or null to start from an empty one */
 	initialContent: StoredContent | null;
-	/** Legacy markdown, converted into the editor when initialContent is null */
-	legacyMarkdown: string;
-		onChange: (content: StoredContent) => void;
+	onChange: (content: StoredContent) => void;
 	onReady?: (handle: PostEditorHandle) => void;
-		/**
+	/**
 	 * The document as loaded, and again after any change the editor makes on
-	 * its own (markdown import, the trailing paragraph plugin…), so the form
+	 * its own (e.g. the trailing paragraph plugin), so the form
 	 * treats those as the clean baseline rather than as edits.
 	 */
 	onNormalized?: (content: StoredContent) => void;
@@ -226,7 +224,6 @@ function withView(component: ComponentType<ReactNodeViewProps>) {
 
 export default function PostEditor({
 	initialContent,
-	legacyMarkdown,
 	onChange,
 	onReady,
 	onNormalized,
@@ -273,9 +270,8 @@ export default function PostEditor({
 			}),
 			MediaPaste.configure({ onStateChange: setUpload }),
 		],
-		...(initialContent
-			? { content: initialContent.doc }
-			: { content: legacyMarkdown, contentType: "markdown" as const }),
+		// null → a fresh empty document (new post / empty intro)
+		content: initialContent?.doc,
 		editorProps: {
 			attributes: {
 				"aria-label": "Post content",

@@ -21,10 +21,10 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 	if (!post) {
 		throw data("Not found", { status: 404 });
 	}
-	// Markdown is rendered here so the pipeline never ships to the browser;
-	// the raw content stays out of the payload.
-		const { content, contentJson, ...meta } = post;
-	return { post: meta, html: await renderPostHtml({ content, contentJson }), readNext };
+	// The document is rendered here (nothing renders in the browser); neither
+	// it nor the markdown export is sent in the page payload.
+	const { content: _markdownExport, contentJson, ...meta } = post;
+	return { post: meta, html: await renderPostHtml({ contentJson }), readNext };
 }
 
 export function meta({ loaderData, matches }: Route.MetaArgs) {

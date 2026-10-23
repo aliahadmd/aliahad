@@ -242,11 +242,9 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 				<div className="mt-3">
 					<PostEditor
 						initialContent={aboutJson}
-						legacyMarkdown={about}
 						onChange={setAboutDraft}
 						onReady={setEditorHandle}
-						// Editor-made normalization (incl. converting the old markdown
-						// intro) is the clean baseline, not an edit
+						// Editor-made normalization is the clean baseline, not an edit
 						onNormalized={(content) => {
 							setAboutDraft(content);
 							setBaseline((current) => current ?? JSON.stringify(content));

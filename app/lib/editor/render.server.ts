@@ -3,7 +3,6 @@ import { renderToHTMLString } from "@tiptap/static-renderer/pm/html-string";
 import katex from "katex";
 import { createHighlighterCore, type HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
-import { renderMarkdown } from "../markdown.server";
 import { CODE_LANGUAGES, contentExtensions, MERMAID_LANGUAGE, normalizeCodeLanguage } from "./extensions";
 import { EMBED_PROVIDER_LABELS, embedWatchUrl, type EmbedProvider } from "../embeds";
 import { CALLOUT_LABELS, calloutTone } from "./block-nodes";
@@ -270,17 +269,14 @@ export async function renderDocumentToHtml(
 }
 
 /**
- * A post body as HTML: editor documents through renderDocumentToHtml, legacy
- * markdown-only posts (content_json null) through the old markdown pipeline
- * until they are next saved from the editor.
+ * A stored document (posts.content_json / settings.about_json) as HTML.
+ * Every document is in the editor format; a missing or unreadable one
+ * renders as empty rather than falling back to its markdown export.
  */
 export async function renderPostHtml(
-	post: { content: string; contentJson: string | null },
+	post: { contentJson: string | null },
 	options: RenderOptions = {},
 ): Promise<string> {
 	const stored = parseStoredContent(post.contentJson);
-	if (stored) {
-		return renderDocumentToHtml(stored.doc, options);
-	}
-	return renderMarkdown(post.content, options);
+	return stored ? renderDocumentToHtml(stored.doc, options) : "";
 }

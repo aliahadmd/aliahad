@@ -19,7 +19,7 @@ Personal website — a minimal, typography-first blog and portfolio, fully manag
 - All mutations go through the Hono API (`workers/api/*`): auth, post/project/settings CRUD, image uploads, likes.
 - `workers/app.ts` is the Worker entry: Hono handles `/api/*` and `/images/:key` (R2 streaming from the storage bucket with immutable cache), serves `robots.txt`/`sitemap.xml`/`feed.xml`, applies baseline security headers to HTML responses, and everything else falls through to React Router SSR.
 - Admin auth: passwordless OTP for `ali@aliahad.com` via Cloudflare Email Service (atomic attempt limits, per-IP rate limiting, hourly send cap) → HMAC-signed session cookie (`SESSION_SECRET`) backed by a revocable `admin_sessions` row, enforced by Hono middleware on `/api/admin/*` and React Router middleware on `/admin/*`.
-- Markdown is stored in D1 and rendered to HTML on the server (react-markdown + GFM + KaTeX); only Mermaid diagrams render in the browser.
+- Post and About content is stored in D1 as editor JSON (plus a markdown export) and rendered to HTML on the server (Tiptap static renderer + Shiki + KaTeX); the browser only adds diagrams, players, embeds, copy buttons and image zoom.
 - `www.aliahad.com` permanently redirects to `https://aliahad.com`; every public page declares a canonical URL.
 
 ## Development

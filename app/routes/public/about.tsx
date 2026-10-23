@@ -16,11 +16,10 @@ export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
 		const [about, entries] = await Promise.all([getAboutText(db), listAboutEntries(db)]);
-	const hasAbout = Boolean(about.aboutJson || about.about.trim());
+	const aboutHtml = await renderPostHtml({ contentJson: about.aboutJson });
 	return {
-		aboutHtml: hasAbout
-			? await renderPostHtml({ content: about.about, contentJson: about.aboutJson })
-			: null,
+		// An intro that's only an empty paragraph renders nothing
+		aboutHtml: aboutHtml.replace(/<p><\/p>/g, "").trim() ? aboutHtml : null,
 		groups: groupAboutEntries(entries),
 	};
 }
