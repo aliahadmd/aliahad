@@ -43,8 +43,9 @@ Cloudflare Email Service. Production secret: `SESSION_SECRET`.
   `renderPostHtml` (`app/lib/editor/render.server.ts`: Tiptap static
   renderer + Shiki + KaTeX) in loaders and the RSS feed. Legacy posts with
   `content_json` null fall back to `renderMarkdown`
-  (`app/lib/markdown.server.tsx`, also still used for the About intro). The
-  browser only receives HTML (`PostBody`) and lazily upgrades Mermaid blocks.
+  (`app/lib/markdown.server.tsx`); the About intro goes through the same
+  `renderPostHtml`. The browser only receives HTML (`PostBody`) and lazily
+  enhances it (Mermaid, players, embeds, code copy, image zoom).
 - `workers/app.ts` is the Worker entry: a first middleware 301s
   `www.<CANONICAL_ORIGIN>` to the canonical host and adds `nosniff` + HSTS to
   every response; then Hono handles `/api` (JSON, incl. auth
@@ -60,7 +61,7 @@ Cloudflare Email Service. Production secret: `SESSION_SECRET`.
 workers/app.ts               Worker entry: canonical-host redirect → Hono → RR fallthrough (+ security headers)
 workers/api/                 Hono routes (auth, likes, admin-*, images + media multipart uploads, embeds resolver) + requireAdmin + rateLimit
 workers/seo.ts               robots.txt + sitemap.xml + feed.xml (RSS) + favicon.ico redirect
-workers/feed.tsx             RSS renderer (renderMarkdown with absolute URLs)
+workers/feed.tsx             RSS renderer (renderPostHtml with absolute URLs + feed-safe fallbacks)
 database/schema.ts           Drizzle schema (posts, post_likes, projects, settings, about_entries, auth_challenges, admin_sessions)
 drizzle/                     Generated + custom seed migrations (committed)
 app/routes.ts                Route config (public layout + admin layout)
@@ -89,7 +90,7 @@ app/lib/slugify.ts           Title → slug helper (Unicode-aware; Latin diacrit
 app/lib/data/*.server.ts     All D1 queries (Drizzle); media.server.ts finds unreferenced R2 images
 app/lib/theme.tsx            light/dark/system ThemeProvider (useSyncExternalStore) + pre-hydration script
 app/components/post-editor/  Notion-style block editor (Tiptap): slash menu, drag handle, bubble toolbar, media upload (paste/drop/pick), node views
-app/components/              SiteHeader (nav/menu), AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid/media/embeds/copy buttons), forms, icons
+app/components/              SiteHeader (nav/menu), AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid/media/embeds/copy buttons), ImageLightbox (click-to-zoom <dialog>), forms, icons
 ```
 
 Content model: `posts` (slug, `content_json` document + derived markdown

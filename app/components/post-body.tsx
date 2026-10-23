@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { embedPlayerUrl, type EmbedProvider } from "~/lib/embeds";
+import { ImageLightbox } from "./image-lightbox";
 import { useTheme } from "~/lib/theme";
 import "katex/dist/katex.min.css";
 
@@ -9,9 +10,10 @@ const MERMAID_SELECTOR = ".mermaid-diagram[data-source]";
 let renderCount = 0;
 
 /**
- * Renders markdown that the loader already turned into HTML with
- * renderMarkdown(). Only Mermaid needs the browser: after hydration each
- * placeholder is upgraded to an SVG, and re-rendered when the theme changes.
+ * Renders post HTML produced on the server (renderPostHtml). Everything here
+ * is progressive enhancement after hydration: Mermaid diagrams (re-rendered
+ * on theme change), Media Chrome players, click-to-load embeds, code copy
+ * buttons, and click-to-zoom images.
  */
 export function PostBody({ html }: { html: string }) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -126,10 +128,13 @@ export function PostBody({ html }: { html: string }) {
 	}, [html]);
 
 	return (
-		<div
-			ref={ref}
-			className="prose prose-neutral max-w-none prose-headings:font-semibold prose-a:underline-offset-4 dark:prose-invert [&_.mermaid-diagram_svg]:h-auto [&_.mermaid-diagram_svg]:max-w-full"
-			dangerouslySetInnerHTML={{ __html: html }}
-		/>
+		<>
+			<div
+				ref={ref}
+				className="prose prose-neutral max-w-none prose-headings:font-semibold prose-a:underline-offset-4 dark:prose-invert [&_.mermaid-diagram_svg]:h-auto [&_.mermaid-diagram_svg]:max-w-full"
+				dangerouslySetInnerHTML={{ __html: html }}
+			/>
+			<ImageLightbox containerRef={ref} html={html} />
+		</>
 	);
 }

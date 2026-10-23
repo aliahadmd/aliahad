@@ -3,22 +3,22 @@ import { posts, settings } from "../../../database/schema";
 import type { Db } from "../db.server";
 
 /**
- * Snapshot of every place an uploaded image can be referenced: post bodies
- * (drafts included), the about markdown, and the avatar. Keys are 16-hex
+ * Snapshot of every place an upload can be referenced: post bodies (drafts
+ * included; markdown export + editor JSON), the about intro, and the avatar. Keys are 16-hex
  * content hashes, so a substring match cannot produce false positives in
  * practice.
  */
 export async function listImageReferences(db: Db) {
 	const [postRows, settingsRows] = await Promise.all([
-				db.select({ content: posts.content, contentJson: posts.contentJson }).from(posts),
+		db.select({ content: posts.content, contentJson: posts.contentJson }).from(posts),
 		db
-						.select({ about: settings.about, aboutJson: settings.aboutJson, avatarKey: settings.avatarKey })
+			.select({ about: settings.about, aboutJson: settings.aboutJson, avatarKey: settings.avatarKey })
 			.from(settings)
 			.where(eq(settings.id, 1)),
 	]);
 	const corpus = [
-				...postRows.flatMap((row) => [row.content, row.contentJson ?? ""]),
-				...settingsRows.flatMap((row) => [row.about, row.aboutJson ?? ""]),
+		...postRows.flatMap((row) => [row.content, row.contentJson ?? ""]),
+		...settingsRows.flatMap((row) => [row.about, row.aboutJson ?? ""]),
 	].join("\n");
 	const avatarKeys = new Set(settingsRows.map((row) => row.avatarKey).filter(Boolean));
 
