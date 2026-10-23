@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cloudflareContext } from "../app/lib/context.server";
 import { api } from "./api";
-import { serveImage } from "./api/images";
+import { serveMedia } from "./api/images";
 import { seoRoutes } from "./seo";
 
 const requestHandler = createRequestHandler(
@@ -17,8 +17,10 @@ const HSTS = "max-age=31536000";
  * Baseline headers on every rendered HTML response. 'unsafe-inline' is
  * required for scripts: React Router inlines hydration state and root.tsx
  * inlines the pre-paint theme script, and there is no nonce plumbing here.
- * img/media/frame stay open to https: because admin-authored markdown may
- * embed external content.
+ * img-src stays open to https: (admin-authored posts may show external
+ * images; embed thumbnails come from the providers' CDNs). Audio/video are
+  * only ever served from R2 (media-src 'self'; blob: for local previews), and the only frames allowed
+ * are the two click-to-load video embeds (~/lib/embeds).
  */
 const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
 	["Referrer-Policy", "strict-origin-when-cross-origin"],
@@ -32,8 +34,10 @@ const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
 			"img-src 'self' data: https:",
 			"font-src 'self'",
 			"connect-src 'self'",
-			"media-src https:",
-			"frame-src https:",
+						// blob: lets the editor read a picked video/audio file locally
+			// (duration, size, poster frame) before uploading it
+			"media-src 'self' blob:",
+			"frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
 			"object-src 'none'",
 			"base-uri 'self'",
 			"form-action 'self'",
@@ -62,8 +66,9 @@ app.use("*", async (c, next) => {
 // JSON API (auth, likes, admin CRUD, uploads)
 app.route("/api", api);
 
-// R2-backed image serving; registered before the SSR catch-all
-app.get("/images/:key", serveImage);
+// R2-backed media (images, audio, video; Range-aware); before the SSR catch-all
+app.get("/images/:key", serveMedia);
+app.get("/media/:key", serveMedia);
 
 // robots.txt + sitemap.xml + feed.xml
 app.route("/", seoRoutes);

@@ -5,7 +5,9 @@ import { createHighlighterCore, type HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { renderMarkdown } from "../markdown.server";
 import { CODE_LANGUAGES, contentExtensions, MERMAID_LANGUAGE, normalizeCodeLanguage } from "./extensions";
+import { EMBED_PROVIDER_LABELS, embedWatchUrl, type EmbedProvider } from "../embeds";
 import { parseStoredContent } from "./format";
+import { formatDuration } from "./media-nodes";
 
 /**
  * Stored editor JSON → HTML, entirely on the server (no DOM, no editor), so
@@ -97,6 +99,48 @@ function renderKatex(latex: unknown, displayMode: boolean, feed: boolean): strin
 	});
 }
 
+/** Media Chrome control bars (web components upgraded client-side by PostBody). */
+const VIDEO_CHROME = [
+	'<media-play-button slot="centered-chrome" class="video-big-play"></media-play-button>',
+	"<media-control-bar>",
+	"<media-play-button></media-play-button>",
+	"<media-time-display showduration></media-time-display>",
+	"<media-time-range></media-time-range>",
+	"<media-mute-button></media-mute-button>",
+	'<media-playback-rate-button rates="1 1.25 1.5 2"></media-playback-rate-button>',
+	"<media-pip-button></media-pip-button>",
+	"<media-fullscreen-button></media-fullscreen-button>",
+	"</media-control-bar>",
+].join("");
+
+const AUDIO_CHROME = [
+	"<media-control-bar>",
+	"<media-play-button></media-play-button>",
+	"<media-time-display></media-time-display>",
+	"<media-time-range></media-time-range>",
+	"<media-duration-display></media-duration-display>",
+	'<media-playback-rate-button rates="1 1.25 1.5 2"></media-playback-rate-button>',
+	"<media-mute-button></media-mute-button>",
+	"</media-control-bar>",
+].join("");
+
+function positiveInt(value: unknown): number | null {
+	return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+}
+
+/** width/height attributes so the browser reserves space before load. */
+function dimensions(attrs: Record<string, unknown>): string {
+	const width = positiveInt(attrs.width);
+	const height = positiveInt(attrs.height);
+	return width && height ? ` width="${width}" height="${height}"` : "";
+}
+
+function aspectRatio(attrs: Record<string, unknown>): string {
+	const width = positiveInt(attrs.width);
+	const height = positiveInt(attrs.height);
+	return width && height ? ` style="aspect-ratio:${width}/${height}"` : "";
+}
+
 type RenderOptions = {
 	/** Feed mode: absolute URLs, no client-only enhancements, no CSS-dependent output. */
 	absoluteOrigin?: string;
@@ -145,7 +189,54 @@ export async function renderDocumentToHtml(
 					if (!src) return "";
 					const alt = escapeHtml(String(node.attrs.alt ?? ""));
 					const title = node.attrs.title ? ` title="${escapeHtml(String(node.attrs.title))}"` : "";
-					return `<img src="${escapeHtml(src)}" alt="${alt}"${title} loading="lazy" decoding="async">`;
+					const img = `<img src="${escapeHtml(src)}" alt="${alt}"${title}${dimensions(node.attrs)} loading="lazy" decoding="async">`;
+					// Animated GIFs: readers who prefer reduced motion get the still frame
+					const still = feed ? null : safeUrl(node.attrs.still);
+					return still
+						? `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${escapeHtml(still)}">${img}</picture>`
+						: img;
+				},
+				video({ node }) {
+					const src = safeUrl(node.attrs.src, options.absoluteOrigin);
+					if (!src) return "";
+					const poster = safeUrl(node.attrs.poster, options.absoluteOrigin);
+					const caption = String(node.attrs.caption ?? "");
+					const posterAttr = poster ? ` poster="${escapeHtml(poster)}"` : "";
+					const figcaption = caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : "";
+					if (feed) {
+						return `<figure><video src="${escapeHtml(src)}"${posterAttr} controls preload="none"></video><figcaption><a href="${escapeHtml(src)}">${escapeHtml(caption || "Watch the video")}</a></figcaption></figure>`;
+					}
+					const ratio = aspectRatio(node.attrs);
+					// Native controls until media-chrome upgrades (PostBody strips them)
+					return `<figure class="not-prose media-figure"><media-controller class="video-player"${ratio}><video slot="media" src="${escapeHtml(src)}"${posterAttr} preload="metadata" playsinline controls></video>${VIDEO_CHROME}</media-controller>${figcaption}</figure>`;
+				},
+				audio({ node }) {
+					const src = safeUrl(node.attrs.src, options.absoluteOrigin);
+					if (!src) return "";
+					const title = String(node.attrs.title ?? "") || "Audio";
+					const duration = formatDuration(node.attrs.duration);
+					if (feed) {
+						return `<p><a href="${escapeHtml(src)}">♪ ${escapeHtml(title)}${duration ? ` (${duration})` : ""}</a></p><audio src="${escapeHtml(src)}" controls preload="none"></audio>`;
+					}
+					return `<figure class="not-prose audio-card"><figcaption><span class="audio-card-title">${escapeHtml(title)}</span>${duration ? `<span class="audio-card-duration">${duration}</span>` : ""}</figcaption><media-controller audio class="audio-player"><audio slot="media" src="${escapeHtml(src)}" preload="metadata" controls></audio>${AUDIO_CHROME}</media-controller></figure>`;
+				},
+				videoEmbed({ node }) {
+					const provider = node.attrs.provider as EmbedProvider;
+					const id = String(node.attrs.videoId ?? "");
+					if (!(provider in EMBED_PROVIDER_LABELS) || !/^[A-Za-z0-9_-]{4,20}$/.test(id)) return "";
+					const watch = embedWatchUrl({ provider, id });
+					const title = String(node.attrs.title ?? "") || `${EMBED_PROVIDER_LABELS[provider]} video`;
+					const thumbnail = safeUrl(node.attrs.thumbnail);
+					if (feed) {
+						return `<p><a href="${escapeHtml(watch)}">${thumbnail ? `<img src="${escapeHtml(thumbnail)}" alt="">` : ""}▶ ${escapeHtml(title)}</a></p>`;
+					}
+					// Facade: thumbnail + play button; PostBody swaps in the iframe on
+					// click (nothing loads from the provider until then). No JS → link.
+					// (An <img>, not a CSS background: no URL ever lands inside CSS.)
+					const thumb = thumbnail
+						? `<img src="${escapeHtml(thumbnail)}" alt="" loading="lazy" decoding="async">`
+						: "";
+					return `<figure class="not-prose media-figure"><a class="video-embed" href="${escapeHtml(watch)}" target="_blank" rel="noopener noreferrer" data-embed-provider="${provider}" data-embed-id="${escapeHtml(id)}" aria-label="Play: ${escapeHtml(title)}">${thumb}<span class="video-embed-play" aria-hidden="true"></span></a><figcaption>${escapeHtml(title)} <span class="video-embed-provider">· ${EMBED_PROVIDER_LABELS[provider]}</span></figcaption></figure>`;
 				},
 				taskItem({ node, children }) {
 					const checked = node.attrs.checked === true;

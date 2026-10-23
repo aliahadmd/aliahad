@@ -1,3 +1,4 @@
+import type { Node as TiptapNode } from "@tiptap/core";
 import { DragHandle } from "@tiptap/extension-drag-handle-react";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
@@ -11,15 +12,24 @@ import {
 	type Editor,
 	type ReactNodeViewProps,
 } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { useId, useState } from "react";
+import { useId, useState, type ComponentType } from "react";
 import { CODE_LANGUAGES, contentExtensions, normalizeCodeLanguage } from "~/lib/editor/extensions";
+import { storedContent, type StoredContent } from "~/lib/editor/format";
+import { acceptFor, type MediaKind } from "~/lib/media";
+import { MathEditing } from "./math-editing";
+import {
+	IDLE_UPLOAD,
+	insertUploadedMedia,
+	insertVideoEmbed,
+	MediaPaste,
+	type UploadState,
+} from "./media-upload";
+import { AudioView, VideoEmbedView, VideoView } from "./media-views";
+import { SlashCommand } from "./slash-command";
 // The editor renders math with KaTeX too; without its CSS the MathML fallback shows
 import "katex/dist/katex.min.css";
-import { storedContent, type StoredContent } from "~/lib/editor/format";
-import { MathEditing } from "./math-editing";
-import { ImageUpload, insertUploadedImages, type UploadState } from "./image-upload";
-import { SlashCommand } from "./slash-command";
 
 export type PostEditorHandle = {
 	/** Markdown export of the current document (stored alongside the JSON). */
@@ -116,9 +126,10 @@ function SelectionToolbar({ editor }: { editor: Editor }) {
 	return (
 		<BubbleMenu
 			editor={editor}
-			// Text selections only: not inside code blocks, not on atoms like images
+			// Text selections only: never for selected blocks (media, embeds,
+			// math) and not inside code blocks
 			shouldShow={({ editor: current, from, to }) =>
-				from !== to && !current.isActive("codeBlock") && !current.isActive("image")
+				from !== to && current.state.selection instanceof TextSelection && !current.isActive("codeBlock")
 			}
 			className="editor-popover flex items-center gap-0.5 p-1"
 		>
@@ -203,26 +214,46 @@ function addBlockBelow(editor: Editor, handle: HTMLElement) {
 		.run();
 }
 
+/** Wraps a schema node with a React node view (editor-only; schema unchanged). */
+function withView(component: ComponentType<ReactNodeViewProps>) {
+	return (base: TiptapNode) =>
+		base.extend({
+			addNodeView() {
+				return ReactNodeViewRenderer(component);
+			},
+		});
+}
+
 export default function PostEditor({
 	initialContent,
 	legacyMarkdown,
-		onChange,
+	onChange,
 	onReady,
-		onNormalized,
+	onNormalized,
 }: PostEditorProps) {
-	const [upload, setUpload] = useState<UploadState>({ pending: 0, error: null });
+	const [upload, setUpload] = useState<UploadState>(IDLE_UPLOAD);
 	const fileInputId = useId();
+
+	/** One hidden input, re-targeted per kind (its `accept` follows the command). */
+	function pickMedia(kind: MediaKind) {
+		const input = document.getElementById(fileInputId) as HTMLInputElement | null;
+		if (!input) return;
+		input.accept = acceptFor(kind);
+		input.multiple = kind === "image";
+		input.click();
+	}
+
 	const editor = useEditor({
 		// Rendered client-side only (behind the hydration gate)
 		immediatelyRender: false,
 		extensions: [
 			...contentExtensions({
-				extendCodeBlock: (base) =>
-					base.extend({
-						addNodeView() {
-							return ReactNodeViewRenderer(CodeBlockView);
-						},
-					}),
+				extend: {
+					codeBlock: withView(CodeBlockView),
+					video: withView(VideoView),
+					audio: withView(AudioView),
+					videoEmbed: withView(VideoEmbedView),
+				},
 			}),
 			Markdown,
 			MathEditing,
@@ -230,8 +261,14 @@ export default function PostEditor({
 				placeholder: ({ node }) =>
 					node.type.name === "heading" ? `Heading ${node.attrs.level}` : "Type '/' for commands…",
 			}),
-			SlashCommand.configure({ pickImages: () => document.getElementById(fileInputId)?.click() }),
-			ImageUpload.configure({ onStateChange: setUpload }),
+			SlashCommand.configure({
+				pickMedia,
+				promptEmbed: (target) => {
+					const url = window.prompt("YouTube or Vimeo link")?.trim();
+					if (url) void insertVideoEmbed(target, url, setUpload);
+				},
+			}),
+			MediaPaste.configure({ onStateChange: setUpload }),
 		],
 		...(initialContent
 			? { content: initialContent.doc }
@@ -243,7 +280,7 @@ export default function PostEditor({
 					"prose prose-neutral max-w-none min-h-[60vh] pb-24 focus:outline-none dark:prose-invert prose-headings:font-semibold",
 			},
 		},
-						onCreate: ({ editor: created }) => {
+		onCreate: ({ editor: created }) => {
 			onReady?.({ getMarkdown: () => created.getMarkdown() });
 			onNormalized?.(storedContent(created.getJSON()));
 		},
@@ -257,6 +294,8 @@ export default function PostEditor({
 	});
 
 	if (!editor) return null;
+
+	const busy = upload.pending > 0;
 
 	return (
 		<div className="post-editor relative">
@@ -287,24 +326,52 @@ export default function PostEditor({
 			<input
 				id={fileInputId}
 				type="file"
-				accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-				multiple
 				hidden
 				onChange={(event) => {
 					const files = [...(event.target.files ?? [])];
 					event.target.value = "";
-					if (files.length > 0) void insertUploadedImages(editor, files, setUpload);
+					if (files.length > 0) void insertUploadedMedia(editor, files, setUpload);
 				}}
 			/>
 
-			{(upload.pending > 0 || upload.error) && (
-				<p
+			{(busy || upload.error) && (
+				<div
 					role="status"
-					className={`mt-2 text-xs ${upload.error ? "text-rose-600 dark:text-rose-400" : "text-neutral-500"}`}
+					className="sticky bottom-16 z-10 mt-2 rounded-md border border-neutral-200 bg-white/95 px-3 py-2 text-xs shadow-sm backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-900/95"
 				>
-					{upload.error ??
-						`Uploading ${upload.pending} image${upload.pending === 1 ? "" : "s"}…`}
-				</p>
+					{busy ? (
+						<>
+							<div className="flex items-center justify-between gap-3 text-neutral-600 dark:text-neutral-300">
+																<span className="truncate">
+									{upload.message ?? `Uploading ${upload.label ?? "file"}`}
+									{upload.pending > 1 ? ` (+${upload.pending - 1} more)` : ""}
+								</span>
+								{upload.progress !== null && (
+									<span className="font-mono tabular-nums">{Math.round(upload.progress * 100)}%</span>
+								)}
+							</div>
+							{upload.progress !== null && (
+								<div className="mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+									<div
+										className="h-full bg-neutral-900 transition-[width] duration-200 dark:bg-neutral-100"
+										style={{ width: `${Math.round(upload.progress * 100)}%` }}
+									/>
+								</div>
+							)}
+						</>
+					) : (
+						<div className="flex items-center justify-between gap-3">
+							<span className="text-rose-600 dark:text-rose-400">{upload.error}</span>
+							<button
+								type="button"
+								onClick={() => setUpload(IDLE_UPLOAD)}
+								className="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+							>
+								Dismiss
+							</button>
+						</div>
+					)}
+				</div>
 			)}
 		</div>
 	);

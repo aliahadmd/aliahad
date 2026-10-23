@@ -1,10 +1,10 @@
-import type { AnyExtension, Extensions } from "@tiptap/core";
+import type { Extensions, Node } from "@tiptap/core";
 import { CodeBlock } from "@tiptap/extension-code-block";
 import { Highlight } from "@tiptap/extension-highlight";
-import { Image } from "@tiptap/extension-image";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import { StarterKit } from "@tiptap/starter-kit";
+import { Audio, MediaImage, Video, VideoEmbed } from "./media-nodes";
 
 /**
  * The post content schema, shared by the browser editor and the server
@@ -76,14 +76,23 @@ export function normalizeCodeLanguage(language: unknown): string {
 	return canonical in CODE_LANGUAGES ? canonical : "plaintext";
 }
 
+/** Nodes the editor may extend (node views only; never names or attributes). */
+type ExtendableNode = "codeBlock" | "video" | "audio" | "videoEmbed";
+
 type ContentExtensionOptions = {
-	/** Browser-only: add a node view (language picker) without changing the schema. */
-	extendCodeBlock?: (base: typeof CodeBlock) => AnyExtension;
+	/** Browser-only: add node views without changing the schema. */
+	extend?: Partial<Record<ExtendableNode, (base: Node) => Node>>;
 };
 
-const codeBlock = CodeBlock.configure({ defaultLanguage: "plaintext" });
+const baseNodes: Record<ExtendableNode, Node> = {
+	codeBlock: CodeBlock.configure({ defaultLanguage: "plaintext" }),
+	video: Video,
+	audio: Audio,
+	videoEmbed: VideoEmbed,
+};
 
 export function contentExtensions(options: ContentExtensionOptions = {}): Extensions {
+	const node = (name: ExtendableNode) => options.extend?.[name]?.(baseNodes[name]) ?? baseNodes[name];
 	return [
 		StarterKit.configure({
 			heading: { levels: [1, 2, 3] },
@@ -98,8 +107,11 @@ export function contentExtensions(options: ContentExtensionOptions = {}): Extens
 			// Added separately below so the editor can extend it
 			codeBlock: false,
 		}),
-		options.extendCodeBlock ? options.extendCodeBlock(codeBlock) : codeBlock,
-		Image.configure({ allowBase64: false }),
+		node("codeBlock"),
+		MediaImage.configure({ allowBase64: false }),
+		node("video"),
+		node("audio"),
+		node("videoEmbed"),
 		TaskList,
 		TaskItem.configure({ nested: true }),
 		Highlight,

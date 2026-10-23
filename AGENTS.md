@@ -48,8 +48,8 @@ Cloudflare Email Service. Production secret: `SESSION_SECRET`.
 - `workers/app.ts` is the Worker entry: a first middleware 301s
   `www.<CANONICAL_ORIGIN>` to the canonical host and adds `nosniff` + HSTS to
   every response; then Hono handles `/api` (JSON, incl. auth
-  + admin CRUD + uploads + likes), `/images/:key` (R2 storage streaming, immutable
-  cache), `/robots.txt` + `/sitemap.xml` + `/feed.xml` (`workers/seo.ts` +
+  + admin CRUD + uploads + likes), `/images/:key` and `/media/:key` (R2
+  streaming with Range/conditional support, immutable cache), `/robots.txt` + `/sitemap.xml` + `/feed.xml` (`workers/seo.ts` +
   `workers/feed.tsx`), and everything else falls through to the React Router
   SSR handler (baseline security headers + CSP applied to HTML responses) with
   a fresh `RouterContextProvider` per request.
@@ -58,7 +58,7 @@ Cloudflare Email Service. Production secret: `SESSION_SECRET`.
 
 ```
 workers/app.ts               Worker entry: canonical-host redirect → Hono → RR fallthrough (+ security headers)
-workers/api/                 Hono routes (auth, likes, admin-*, images) + requireAdmin + rateLimit middleware
+workers/api/                 Hono routes (auth, likes, admin-*, images + media multipart uploads, embeds resolver) + requireAdmin + rateLimit
 workers/seo.ts               robots.txt + sitemap.xml + feed.xml (RSS) + favicon.ico redirect
 workers/feed.tsx             RSS renderer (renderMarkdown with absolute URLs)
 database/schema.ts           Drizzle schema (posts, post_likes, projects, settings, about_entries, auth_challenges, admin_sessions)
@@ -71,7 +71,10 @@ app/lib/context.server.ts    cloudflareContext (env + ctx for loaders)
 app/lib/session.server.ts    Signed session cookie backed by admin_sessions + OTP hashing; shared by Hono AND RR middleware
 app/lib/editor/extensions.ts Tiptap content schema shared by editor + server renderer (+ CODE_LANGUAGES)
 app/lib/editor/format.ts     Stored document format/version (Tiptap-free; used by schemas.ts)
-app/lib/editor/render.server.ts  JSON → HTML (static renderer, Shiki, KaTeX, URL allowlist); renderPostHtml
+app/lib/editor/render.server.ts  JSON → HTML (static renderer, Shiki, KaTeX, media players, URL allowlist); renderPostHtml
+app/lib/editor/media-nodes.ts    Video / Audio / VideoEmbed nodes + MediaImage (width/height/GIF still)
+app/lib/media.ts             Upload rules: MIME → kind/ext/containers, size limits, magic-byte sniffing, key pattern
+app/lib/embeds.ts            YouTube/Vimeo URL parsing + player/watch URLs (shared by editor, API, renderer)
 app/lib/markdown.server.tsx  Legacy markdown pipeline (GFM, KaTeX, raw HTML) → HTML string
 app/lib/api-client.ts        apiRequest(): browser fetch wrapper for /api (network + HTTP errors as values)
 app/lib/public-layout.ts     usePublicLayoutData()/findPublicLayoutData(): settings+projects+origin loaded once by the public layout
@@ -85,7 +88,7 @@ app/lib/format.ts            UTC-pinned date formatting (hydration-safe)
 app/lib/slugify.ts           Title → slug helper (Unicode-aware; Latin diacritics folded)
 app/lib/data/*.server.ts     All D1 queries (Drizzle); media.server.ts finds unreferenced R2 images
 app/lib/theme.tsx            light/dark/system ThemeProvider (useSyncExternalStore) + pre-hydration script
-app/components/post-editor/  Notion-style block editor (Tiptap): slash menu, drag handle, bubble toolbar, image paste/drop upload
+app/components/post-editor/  Notion-style block editor (Tiptap): slash menu, drag handle, bubble toolbar, media upload (paste/drop/pick), node views
 app/components/              SiteHeader (nav/menu), AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid), MarkdownEditor (MDXEditor), forms, icons
 ```
 
@@ -221,6 +224,19 @@ read current values before writing production data.
    dangling `node_modules` symlink. If a freshly added package "can't be
    found", compare its importer entry in `pnpm-lock.yaml` with its snapshot
    key.
+
+15. **Media pipeline.** Images ≤ 10 MB go up in one request (content-hash
+   keys under `/images`); audio ≤ 50 MB / video ≤ 500 MB use R2 multipart
+   (`/api/admin/media/uploads`, 10 MB parts, UUID keys under `/media`)
+   because Workers cap request bodies at ~100 MB. The Worker re-sniffs the
+   stored bytes on completion and deletes mismatches. Posters, GIF stills,
+   dimensions and durations are captured in the browser before upload
+   (that needs `media-src blob:` in the CSP). Public players are Media Chrome
+   web components rendered server-side around a native `<video>/<audio
+   controls>` fallback; `PostBody` lazy-loads `media-chrome` only on pages
+   with media and strips the native controls. YouTube/Vimeo are click-to-load
+   facades; CSP `frame-src` allows exactly youtube-nocookie.com and
+   player.vimeo.com — add a provider in `~/lib/embeds` *and* the CSP together.
 
 ## Ship checklist
 

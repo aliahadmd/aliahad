@@ -418,3 +418,190 @@
 	.dark .post-editor .tiptap .suggestion {
 		background: var(--color-neutral-800);
 	}
+
+/* ---------- Media (server-rendered video/audio/embeds; Media Chrome players) ---------- */
+.media-figure {
+	margin-block: 1.75em;
+}
+.media-figure figcaption,
+.audio-card figcaption {
+	margin-top: 0.6rem;
+	font-size: 0.875rem;
+	font-style: italic;
+	color: var(--color-neutral-500);
+}
+.dark .media-figure figcaption {
+	color: var(--color-neutral-400);
+}
+.prose picture img {
+	margin-block: 0;
+}
+.prose img[width][height] {
+	height: auto;
+}
+
+/* Video: Media Chrome themed to the site; 16:9 until the real ratio is known */
+.video-player {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border-radius: 0.6rem;
+	background: var(--color-neutral-950);
+	--media-primary-color: var(--color-white);
+	--media-secondary-color: transparent;
+	--media-control-background: transparent;
+	--media-control-hover-background: rgb(255 255 255 / 0.12);
+	--media-range-bar-color: var(--color-white);
+	--media-range-track-background: rgb(255 255 255 / 0.25);
+	--media-time-range-buffered-color: rgb(255 255 255 / 0.4);
+	--media-font-family: var(--font-mono);
+	--media-font-size: 12px;
+}
+.video-player video {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+.video-player media-control-bar {
+	background: linear-gradient(to top, rgb(0 0 0 / 0.65), transparent);
+	padding-top: 1.25rem;
+}
+.video-big-play {
+	--media-button-icon-height: 2.25rem;
+	--media-control-background: rgb(0 0 0 / 0.45);
+	--media-control-hover-background: rgb(0 0 0 / 0.6);
+	--media-control-padding: 1.1rem;
+	border-radius: 9999px;
+	backdrop-filter: blur(6px);
+}
+/* The big centered button only while paused */
+media-controller:not([mediapaused]) .video-big-play {
+	display: none;
+}
+
+/* Audio: a compact card instead of the browser's bare player */
+.audio-card {
+	margin-block: 1.5em;
+	border: 1px solid var(--color-neutral-200);
+	border-radius: 0.75rem;
+	padding: 0.85rem 0.9rem 0.5rem;
+	background: var(--color-neutral-50);
+}
+.dark .audio-card {
+	border-color: var(--color-neutral-800);
+	background: var(--color-neutral-900);
+}
+.audio-card figcaption {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	margin: 0 0 0.4rem;
+	font-style: normal;
+}
+.audio-card-title {
+	font-weight: 600;
+	color: var(--color-neutral-900);
+}
+.dark .audio-card-title {
+	color: var(--color-neutral-100);
+}
+.audio-card-duration {
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+	color: var(--color-neutral-400);
+}
+.audio-player {
+	display: block;
+	width: 100%;
+	/* Media Chrome paints the controller black by default; let the card show */
+	--media-background-color: transparent;
+	--media-primary-color: var(--color-neutral-800);
+	--media-secondary-color: transparent;
+	--media-control-background: transparent;
+	--media-control-hover-background: var(--color-neutral-200);
+	--media-range-bar-color: var(--color-neutral-900);
+	--media-range-track-background: var(--color-neutral-200);
+	--media-time-range-buffered-color: var(--color-neutral-300);
+	--media-text-color: var(--color-neutral-600);
+	--media-font-family: var(--font-mono);
+	--media-font-size: 12px;
+}
+.dark .audio-player {
+	--media-primary-color: var(--color-neutral-100);
+	--media-control-hover-background: var(--color-neutral-800);
+	--media-range-bar-color: var(--color-neutral-100);
+	--media-range-track-background: var(--color-neutral-700);
+	--media-time-range-buffered-color: var(--color-neutral-600);
+	--media-text-color: var(--color-neutral-300);
+}
+.audio-player audio {
+	width: 100%;
+}
+.audio-player media-control-bar {
+	width: 100%;
+}
+.audio-player media-time-range {
+	flex: 1;
+}
+
+/* YouTube/Vimeo facade, then the real player once clicked */
+.video-embed,
+.video-embed-frame {
+	position: relative;
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border: 0;
+	border-radius: 0.6rem;
+	background: var(--color-neutral-900);
+}
+.video-embed img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	object-fit: cover;
+	transition: transform 300ms ease-out;
+}
+.video-embed:hover img {
+	transform: scale(1.02);
+}
+.video-embed-play {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 4.25rem;
+	height: 4.25rem;
+	translate: -50% -50%;
+	border-radius: 9999px;
+	background: rgb(0 0 0 / 0.55);
+	backdrop-filter: blur(6px);
+	transition: background 150ms ease-out;
+}
+.video-embed-play::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 54%;
+	translate: -50% -50%;
+	border-style: solid;
+	border-width: 0.7rem 0 0.7rem 1.15rem;
+	border-color: transparent transparent transparent white;
+}
+.video-embed:hover .video-embed-play,
+.video-embed:focus-visible .video-embed-play {
+	background: rgb(0 0 0 / 0.75);
+}
+.video-embed-provider {
+	font-style: normal;
+	color: var(--color-neutral-400);
+}
+@media (prefers-reduced-motion: reduce) {
+	.video-embed img {
+		transition: none;
+	}
+}

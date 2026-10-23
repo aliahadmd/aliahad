@@ -4,7 +4,8 @@ import { adminPostRoutes } from "./admin-posts";
 import { adminProjectRoutes } from "./admin-projects";
 import { adminSettingsRoutes } from "./admin-settings";
 import { authRoutes } from "./auth";
-import { imageRoutes } from "./images";
+import { embedRoutes } from "./embeds";
+import { imageRoutes, mediaUploadRoutes } from "./images";
 import { likeRoutes } from "./likes";
 import { requireAdmin } from "./middleware";
 
@@ -19,6 +20,8 @@ api.route("/admin/projects", adminProjectRoutes);
 api.route("/admin/settings", adminSettingsRoutes);
 api.route("/admin/about", adminAboutRoutes);
 api.route("/admin/images", imageRoutes);
+api.route("/admin/media/uploads", mediaUploadRoutes);
+api.route("/admin/embeds", embedRoutes);
 
 api.onError((err, c) => {
 	console.error("API error:", err);

@@ -13,6 +13,7 @@ import {
 	type SettingsFormValues,
 	type SettingsInput,
 } from "~/lib/schemas";
+import { formatBytes } from "~/lib/media";
 import { SAVED_NOTICE_MS } from "~/lib/site";
 import { inputClass, primaryButtonClass } from "~/lib/styles";
 
@@ -249,11 +250,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 	);
 }
 
-function formatBytes(bytes: number): string {
-	if (bytes < 1024) return `${bytes} B`;
-	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+const IMAGE_KEY = /\.(?:jpg|png|webp|gif|avif)$/;
 
 /**
  * Uploads nothing references any more (replaced avatars, images removed from
@@ -291,7 +288,7 @@ function UnusedMedia({
 				Unused uploads
 			</h2>
 			<p className="mt-1 text-xs text-neutral-400">
-				Images not referenced by any post, the about text, or the avatar.
+				Images, audio and video not referenced by any post, the about text, or the avatar.
 			</p>
 			{error && <p className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 			{images.length === 0 ? (
@@ -300,12 +297,24 @@ function UnusedMedia({
 				<ul className="mt-4 divide-y divide-neutral-100 dark:divide-neutral-800">
 					{images.map((image) => (
 						<li key={image.key} className="flex items-center gap-3 py-2">
-							<img
-								src={`/images/${image.key}`}
-								alt=""
-								loading="lazy"
-								className="h-10 w-10 rounded object-cover"
-							/>
+							{IMAGE_KEY.test(image.key) ? (
+								<img
+									src={`/images/${image.key}`}
+									alt=""
+									loading="lazy"
+									className="h-10 w-10 rounded object-cover"
+								/>
+							) : (
+								<a
+									href={`/media/${image.key}`}
+									target="_blank"
+									rel="noreferrer"
+									title="Open"
+									className="flex h-10 w-10 items-center justify-center rounded bg-neutral-100 font-mono text-[10px] uppercase text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+								>
+									{image.key.split(".").pop()}
+								</a>
+							)}
 							<span className="min-w-0 flex-1 truncate font-mono text-xs text-neutral-500 dark:text-neutral-400">
 								{image.key} · {formatBytes(image.size)}
 							</span>

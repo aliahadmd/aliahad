@@ -3,6 +3,7 @@ import { ReactRenderer } from "@tiptap/react";
 import { PluginKey } from "@tiptap/pm/state";
 import { exitSuggestion, Suggestion } from "@tiptap/suggestion";
 import { MERMAID_LANGUAGE } from "~/lib/editor/extensions";
+import type { MediaKind } from "~/lib/media";
 import { SlashMenu, type SlashMenuHandle, type SlashMenuProps } from "./slash-menu";
 
 export type SlashItem = {
@@ -16,8 +17,10 @@ export type SlashItem = {
 };
 
 type SlashCommandOptions = {
-	/** Opens the file picker and inserts the chosen images (provided by the editor) */
-	pickImages: () => void;
+	/** Opens the file picker for one kind of media and inserts the uploads */
+	pickMedia: (kind: MediaKind) => void;
+	/** Asks for a YouTube/Vimeo link and inserts the embed */
+	promptEmbed: (editor: Editor) => void;
 };
 
 function slashItems(options: SlashCommandOptions): SlashItem[] {
@@ -93,7 +96,37 @@ function slashItems(options: SlashCommandOptions): SlashItem[] {
 			glyph: "▣",
 			run: (editor, range) => {
 				block(editor, range).run();
-				options.pickImages();
+				options.pickMedia("image");
+			},
+		},
+		{
+			title: "Video",
+			description: "Upload MP4, WebM or MOV (up to 500 MB)",
+			keywords: ["movie", "clip", "mp4", "upload", "media"],
+			glyph: "▶",
+			run: (editor, range) => {
+				block(editor, range).run();
+				options.pickMedia("video");
+			},
+		},
+		{
+			title: "Audio",
+			description: "Upload MP3, M4A, OGG or WAV (up to 50 MB)",
+			keywords: ["sound", "music", "podcast", "mp3", "voice", "upload", "media"],
+			glyph: "♪",
+			run: (editor, range) => {
+				block(editor, range).run();
+				options.pickMedia("audio");
+			},
+		},
+		{
+			title: "YouTube / Vimeo",
+			description: "Embed a video by link (loads on click)",
+			keywords: ["embed", "youtube", "vimeo", "video", "link"],
+			glyph: "⏵",
+			run: (editor, range) => {
+				block(editor, range).run();
+				options.promptEmbed(editor);
 			},
 		},
 		{
@@ -154,7 +187,7 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
 	name: "slashCommand",
 
 	addOptions() {
-		return { pickImages: () => {} };
+		return { pickMedia: () => {}, promptEmbed: () => {} };
 	},
 
 	addProseMirrorPlugins() {
