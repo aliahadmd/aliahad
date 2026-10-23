@@ -43,6 +43,16 @@ export async function getProjectById(db: Db, id: number): Promise<Project | null
 	return row ?? null;
 }
 
+/** Any status: the admin's draft preview (callers check the session). */
+export async function getProjectBySlug(db: Db, kind: ProjectKind, slug: string): Promise<Project | null> {
+	const [row] = await db
+		.select()
+		.from(projects)
+		.where(and(eq(projects.kind, kind), eq(projects.slug, slug)))
+		.limit(1);
+	return row ?? null;
+}
+
 export async function getPublishedProject(db: Db, kind: ProjectKind, slug: string): Promise<Project | null> {
 	const [row] = await db
 		.select()

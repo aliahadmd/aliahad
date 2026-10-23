@@ -63,15 +63,14 @@ export default function ProjectEdit({ loaderData }: Route.ComponentProps) {
 				>
 					← Projects
 				</Link>
-				{project.status === "published" && (
-					<Link
-						to={projectPath(project)}
-						target="_blank"
-						className="text-sm text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-					>
-						View page ↗
-					</Link>
-				)}
+				{/* Drafts open as an admin-only preview of the last saved version */}
+				<Link
+					to={projectPath(project)}
+					target="_blank"
+					className="text-sm text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+				>
+					{project.status === "published" ? "View page ↗" : "Preview draft ↗"}
+				</Link>
 			</div>
 			<div className="mt-6">
 				<ProjectForm

@@ -57,6 +57,12 @@ export async function getPublishedPostBySlug(db: Db, slug: string): Promise<Post
 	return rows[0] ?? null;
 }
 
+/** Any status: the admin's draft preview (callers check the session). */
+export async function getPostBySlug(db: Db, slug: string): Promise<Post | null> {
+	const rows = await db.select().from(posts).where(eq(posts.slug, slug)).limit(1);
+	return rows[0] ?? null;
+}
+
 export async function getPostById(db: Db, id: number): Promise<Post | null> {
 	const rows = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
 	return rows[0] ?? null;

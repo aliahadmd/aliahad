@@ -3,7 +3,7 @@ import type { Route } from "./+types/project";
 import { PostBody } from "~/components/post-body";
 import { ArrowUpRightIcon } from "~/components/social-icons";
 import { cloudflareContext } from "~/lib/context.server";
-import { getPublishedProject } from "~/lib/data/projects.server";
+import { getProjectBySlug, getPublishedProject } from "~/lib/data/projects.server";
 import { getDb } from "~/lib/db.server";
 import { renderPostHtml } from "~/lib/editor/render.server";
 import { formatDate } from "~/lib/format";
@@ -20,6 +20,7 @@ import {
 import { projectGroup, projectPath } from "~/lib/project-groups";
 import { findPublicLayoutData, usePublicLayoutData } from "~/lib/public-layout";
 import { canonicalTags } from "~/lib/seo";
+import { isAuthenticated } from "~/lib/session.server";
 import { primaryButtonClass } from "~/lib/styles";
 import type { ProjectKind, ProjectSummary } from "../../../database/schema";
 
@@ -30,19 +31,34 @@ function kindFromUrl(url: string): ProjectKind {
 
 export async function loader({ context, params, request }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
-	const project = await getPublishedProject(getDb(env), kindFromUrl(request.url), params.slug);
+	const db = getDb(env);
+	const kind = kindFromUrl(request.url);
+	// Drafts are visible to the signed-in admin only (the editor's "Preview");
+	// the session is checked only when no published project matches
+	const project =
+		(await getPublishedProject(db, kind, params.slug)) ??
+		((await isAuthenticated(request, env)) ? await getProjectBySlug(db, kind, params.slug) : null);
 	if (!project) {
 		throw data("Not found", { status: 404 });
 	}
+	const preview = project.status !== "published";
 	// Rendered here like posts; neither the document nor its markdown export
 	// is sent in the page payload
 	const { content: _markdownExport, contentJson, ...meta } = project;
 	const html = await renderPostHtml({ contentJson });
 	// A body that's only an empty paragraph renders nothing
-	return { project: meta, html: html.replace(/<p><\/p>/g, "").trim() ? html : null };
+	return data(
+		{ project: meta, html: html.replace(/<p><\/p>/g, "").trim() ? html : null, preview },
+		// A draft preview must never be cached or indexed
+		preview ? { headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } } : undefined,
+	);
 }
 
-type DetailProject = Awaited<ReturnType<typeof loader>>["project"];
+export function headers({ loaderHeaders }: Route.HeadersArgs) {
+	return loaderHeaders;
+}
+
+type DetailProject = Route.ComponentProps["loaderData"]["project"];
 
 /** schema.org description for search engines (SoftwareApplication / CreativeWork). */
 function structuredData(project: DetailProject, url: string, image: string | null, author: string) {
@@ -111,6 +127,7 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
 		...canonicalTags(origin, path),
 		{ "script:ld+json": structuredData(project, url, image, settings.displayName) },
 	];
+	if (loaderData.preview) tags.push({ name: "robots", content: "noindex" });
 	if (image) {
 		tags.push({ property: "og:image", content: image });
 		if (project.coverKey) tags.push({ name: "twitter:card", content: "summary_large_image" });
@@ -156,17 +173,19 @@ function Facts({ project }: { project: DetailProject }) {
 const secondaryButtonClass =
 	"inline-flex items-center gap-1.5 rounded-md border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-900";
 
-function Actions({ project }: { project: DetailProject }) {
+/** Main button, "Contact to buy", and (in the header) the secondary links. */
+function Actions({ project, withLinks = true }: { project: DetailProject; withLinks?: boolean }) {
 	const details = project.kind === "product" ? productDetails(project.details) : null;
 	const inquiries = details?.acceptsInquiries ?? false;
 	const primary =
 		project.url && project.action
 			? { label: PROJECT_ACTION_LABELS[project.action], href: project.url }
 			: null;
-	if (!primary && !inquiries && project.links.length === 0) return null;
+	const links = withLinks ? project.links : [];
+	if (!primary && !inquiries && links.length === 0) return null;
 	const contactHref = `/contact?product=${encodeURIComponent(project.slug)}`;
 	return (
-		<div className="mt-8 flex flex-wrap items-center gap-3">
+		<div className="flex flex-wrap items-center gap-3">
 			{primary && (
 				<a
 					href={primary.href}
@@ -186,7 +205,7 @@ function Actions({ project }: { project: DetailProject }) {
 					{details?.pricingModel === "contact" ? "Contact to buy" : "Team & enterprise"}
 				</Link>
 			)}
-			{project.links.map((link) => (
+			{links.map((link) => (
 				<a
 					key={link.url}
 					href={link.url}
@@ -230,6 +249,28 @@ function Highlights({ project }: { project: DetailProject }) {
 	);
 }
 
+/**
+ * Products repeat their buttons after the body, so a reader who scrolled
+ * through the whole page doesn't have to scroll back up to act.
+ */
+function ClosingActions({ project }: { project: DetailProject }) {
+	if (project.kind !== "product") return null;
+	const details = productDetails(project.details);
+	const hasButton = (project.url && project.action) || details.acceptsInquiries;
+	if (!hasButton) return null;
+	return (
+		<aside className="mt-14 flex flex-col gap-4 rounded-xl border border-neutral-100 p-6 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800">
+			<div>
+				<p className="editorial-heading text-lg text-neutral-900 dark:text-neutral-100">{project.name}</p>
+				{hasPricing(project.details) && (
+					<p className="mt-1 font-mono text-xs text-neutral-500 dark:text-neutral-400">{formatPrice(details)}</p>
+				)}
+			</div>
+			<Actions project={project} withLinks={false} />
+		</aside>
+	);
+}
+
 /** Previous/next published item of the same kind, in the archive's manual order. */
 function useNeighbours(project: DetailProject) {
 	const { projects } = usePublicLayoutData();
@@ -241,13 +282,21 @@ function useNeighbours(project: DetailProject) {
 }
 
 export default function ProjectPage({ loaderData }: Route.ComponentProps) {
-	const { project, html } = loaderData;
+	const { project, html, preview } = loaderData;
 	const group = projectGroup(project.kind);
 	const details = project.kind === "product" ? productDetails(project.details) : null;
 	const { previous, next } = useNeighbours(project);
 
 	return (
 		<main>
+			{preview && (
+				<p
+					role="status"
+					className="mb-8 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
+				>
+					Draft preview — only you can see this page. It shows the last saved version.
+				</p>
+			)}
 			<article>
 				<header>
 					{details && (
@@ -270,7 +319,9 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 							{project.tagline}
 						</p>
 					)}
-					<Actions project={project} />
+					<div className="mt-8">
+						<Actions project={project} />
+					</div>
 					<Facts project={project} />
 					<Highlights project={project} />
 				</header>
@@ -302,6 +353,8 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 						))}
 					</ul>
 				)}
+
+				<ClosingActions project={project} />
 			</article>
 
 			{(previous || next) && (

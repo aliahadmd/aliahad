@@ -59,15 +59,14 @@ export default function PostEdit({ loaderData }: Route.ComponentProps) {
 		<main>
 			<div className="flex items-center justify-between">
 				<h1 className="text-sm text-neutral-400 dark:text-neutral-500">Edit post</h1>
-				{post.status === "published" && (
-					<Link
-						to={`/writing/${post.slug}`}
-						target="_blank"
-						className="text-sm text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-					>
-						View post ↗
-					</Link>
-				)}
+				{/* Drafts open as an admin-only preview of the last saved version */}
+				<Link
+					to={`/writing/${post.slug}`}
+					target="_blank"
+					className="text-sm text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+				>
+					{post.status === "published" ? "View post ↗" : "Preview draft ↗"}
+				</Link>
 			</div>
 			<div className="mt-6">
 				<PostForm

@@ -135,18 +135,27 @@ export function PostBody({ html }: { html: string }) {
 					}
 				}
 			};
+			// The active step is the last one whose top has passed the middle of
+			// the viewport, read from geometry rather than from which entry fired:
+			// a jump (anchor, End key, restored scroll) can skip steps entirely
+			const pick = () => {
+				const middle = window.innerHeight / 2;
+				active = 0;
+				steps.forEach((step, index) => {
+					if (step.getBoundingClientRect().top <= middle) active = index;
+				});
+			};
 			const stepObserver = new IntersectionObserver(
-				(entries) => {
-					for (const entry of entries) {
-						if (entry.isIntersecting) active = steps.indexOf(entry.target as HTMLElement);
-					}
+				() => {
+					pick();
 					sync();
 				},
-				// A thin line across the middle of the viewport
+				// Fires as steps cross a thin line across the middle of the viewport
 				{ rootMargin: "-50% 0px -50% 0px" },
 			);
 			const viewObserver = new IntersectionObserver(([entry]) => {
 				visible = entry.isIntersecting;
+				pick();
 				sync();
 			});
 			for (const step of steps) stepObserver.observe(step);

@@ -277,6 +277,12 @@ read current values before writing production data.
    `overflow: hidden` on ancestors — both break `position: sticky`). Feeds
    and phones get the steps in order.
 
+18. **Draft preview** = the public page itself: `post.tsx` / `project.tsx`
+   fall back to an any-status lookup only when no published row matches
+   *and* the admin session is valid, then render a banner and send
+   `Cache-Control: private, no-store` + `X-Robots-Tag: noindex` (+ robots
+   meta). Never add caching to those routes without keeping drafts out of it.
+
 ## Ship checklist
 
 1. `pnpm typecheck && pnpm lint`
