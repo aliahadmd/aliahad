@@ -1,4 +1,6 @@
-import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { Highlight, ProjectDetails, ProjectLink } from "../app/lib/project-details";
 
 export const posts = sqliteTable("posts", {
 	id: integer("id").primaryKey({ autoIncrement: true }),
@@ -51,16 +53,57 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 export const projects = sqliteTable("projects", {
 	id: integer("id").primaryKey({ autoIncrement: true }),
+	// Detail page lives at /products/<slug> or /work/<slug>
+	slug: text("slug").notNull().default(""),
 	name: text("name").notNull(),
 	tagline: text("tagline").notNull().default(""),
-	// null = plain entry; non-null = external link rendered with an arrow icon
+	// Primary call-to-action destination (external); null = no button
 	url: text("url"),
 	kind: text("kind", { enum: PROJECT_KINDS }).notNull().default("work"),
 	action: text("action", { enum: PROJECT_ACTIONS }),
 	status: text("status", { enum: PROJECT_STATUSES }).notNull().default("draft"),
-		sortOrder: integer("sort_order").notNull().default(0),
+	sortOrder: integer("sort_order").notNull().default(0),
 	// Shown on the home page (when published); the rest live on /products, /work
 	featured: integer("featured", { mode: "boolean" }).notNull().default(false),
+	// R2 key of the cover image (hero, link previews)
+	coverKey: text("cover_key"),
+	// Body: editor document (source of truth) + markdown export, as for posts
+	contentJson: text("content_json"),
+	content: text("content").notNull().default(""),
+	tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default([]),
+	links: text("links", { mode: "json" }).$type<ProjectLink[]>().notNull().default([]),
+	highlights: text("highlights", { mode: "json" }).$type<Highlight[]>().notNull().default([]),
+	// Kind-specific fields (~/lib/project-details): pricing for products,
+	// role/period/client for work
+	details: text("details", { mode: "json" }).$type<ProjectDetails>().notNull().default({}),
+	// Constant DB default (SQLite can't ALTER-add a computed one); every
+	// write sets it explicitly
+	updatedAt: integer("updated_at", { mode: "timestamp" })
+		.notNull()
+		.default(sql`0`),
+}, (table) => [uniqueIndex("projects_kind_slug_unique").on(table.kind, table.slug)]);
+
+export const INQUIRY_STATUSES = ["new", "replied", "archived"] as const;
+export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
+
+/** "Contact to buy" / general contact messages (public form → admin inbox). */
+export const inquiries = sqliteTable("inquiries", {
+	id: integer("id").primaryKey({ autoIncrement: true }),
+	name: text("name").notNull(),
+	email: text("email").notNull(),
+	company: text("company"),
+	// Free-text range like "11–50"; optional
+	teamSize: text("team_size"),
+	message: text("message").notNull(),
+	// The product asked about (kept as a snapshot name in case it's deleted)
+	projectId: integer("project_id").references(() => projects.id, { onDelete: "set null" }),
+	projectName: text("project_name"),
+	status: text("status", { enum: INQUIRY_STATUSES }).notNull().default("new"),
+	// HMAC of the sender IP (abuse tracing without storing the address)
+	ipHash: text("ip_hash"),
+	createdAt: integer("created_at", { mode: "timestamp" })
+		.notNull()
+		.$defaultFn(() => new Date()),
 });
 
 export const settings = sqliteTable("settings", {
@@ -139,6 +182,9 @@ export const aboutEntries = sqliteTable("about_entries", {
 
 export type Post = typeof posts.$inferSelect;
 export type Project = typeof projects.$inferSelect;
+/** A project without its page body or lists: what rows, menus and the public layout carry. */
+export type ProjectSummary = Omit<Project, "content" | "contentJson" | "tags" | "links" | "highlights">;
+export type Inquiry = typeof inquiries.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
 export type AuthChallenge = typeof authChallenges.$inferSelect;
 export type AboutEntry = typeof aboutEntries.$inferSelect;

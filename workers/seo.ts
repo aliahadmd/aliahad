@@ -3,9 +3,11 @@ import {
 	listPublishedPostSummaries,
 	listRecentPublishedPosts,
 } from "../app/lib/data/posts.server";
+import { listPublishedProjects } from "../app/lib/data/projects.server";
 import { getSettings } from "../app/lib/data/settings.server";
 import { getDb } from "../app/lib/db.server";
 import { PROJECT_GROUPS } from "../app/lib/labels";
+import { projectPath } from "../app/lib/project-groups";
 import { FEED_POST_LIMIT } from "../app/lib/site";
 import { renderRssFeed } from "./feed";
 
@@ -36,17 +38,26 @@ seoRoutes.get("/favicon.ico", (c) => c.redirect("/favicon.svg", 301));
 
 seoRoutes.get("/sitemap.xml", async (c) => {
 	const origin = new URL(c.req.url).origin;
-	const posts = await listPublishedPostSummaries(getDb(c.env));
+	const db = getDb(c.env);
+	const [posts, projects] = await Promise.all([
+		listPublishedPostSummaries(db),
+		listPublishedProjects(db),
+	]);
 	const urls = [
 		`<url><loc>${origin}/</loc></url>`,
 		`<url><loc>${origin}/about</loc></url>`,
 		`<url><loc>${origin}/writing</loc></url>`,
 		...PROJECT_GROUPS.map(({ path }) => `<url><loc>${origin}${path}</loc></url>`),
-		// Slugs are letters/digits/hyphens; percent-encoding makes them both a
+		`<url><loc>${origin}/contact</loc></url>`,
+		// Slugs are Unicode; percent-encoding makes them both a
 		// valid URL and XML-safe
 		...posts.map(
 			(post) =>
 				`<url><loc>${origin}/writing/${encodeURIComponent(post.slug)}</loc><lastmod>${post.updatedAt.toISOString()}</lastmod></url>`,
+		),
+		...projects.map(
+			(project) =>
+				`<url><loc>${origin}${projectPath(project)}</loc><lastmod>${project.updatedAt.toISOString()}</lastmod></url>`,
 		),
 	];
 	const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;

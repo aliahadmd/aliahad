@@ -92,6 +92,13 @@
       "when": 1792717412698,
       "tag": "0012_settings-about-json",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1792740659204,
+      "tag": "0013_project-details-and-inquiries",
+      "breakpoints": true
     }
   ]
 }

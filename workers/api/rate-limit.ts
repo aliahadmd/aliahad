@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 
-type LimiterName = "AUTH_RATE_LIMITER" | "LIKE_RATE_LIMITER";
+type LimiterName = "AUTH_RATE_LIMITER" | "LIKE_RATE_LIMITER" | "CONTACT_RATE_LIMITER";
 
 export function clientIp(c: Context<{ Bindings: Env }>): string {
 	return c.req.header("CF-Connecting-IP") ?? "unknown";

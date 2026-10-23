@@ -1,16 +1,20 @@
 import { eq } from "drizzle-orm";
-import { posts, settings } from "../../../database/schema";
+import { posts, projects, settings } from "../../../database/schema";
 import type { Db } from "../db.server";
 
 /**
- * Snapshot of every place an upload can be referenced: post bodies (drafts
- * included; markdown export + editor JSON), the about intro, and the avatar. Keys are 16-hex
+ * Snapshot of every place an upload can be referenced: post and project
+ * bodies (drafts included; markdown export + editor JSON), project covers,
+ * the about intro, and the avatar. Keys are 16-hex
  * content hashes, so a substring match cannot produce false positives in
  * practice.
  */
 export async function listImageReferences(db: Db) {
-	const [postRows, settingsRows] = await Promise.all([
+	const [postRows, projectRows, settingsRows] = await Promise.all([
 		db.select({ content: posts.content, contentJson: posts.contentJson }).from(posts),
+		db
+			.select({ content: projects.content, contentJson: projects.contentJson, coverKey: projects.coverKey })
+			.from(projects),
 		db
 			.select({ about: settings.about, aboutJson: settings.aboutJson, avatarKey: settings.avatarKey })
 			.from(settings)
@@ -19,6 +23,7 @@ export async function listImageReferences(db: Db) {
 	const corpus = [
 		...postRows.flatMap((row) => [row.content, row.contentJson ?? ""]),
 		...settingsRows.flatMap((row) => [row.about, row.aboutJson ?? ""]),
+		...projectRows.flatMap((row) => [row.content, row.contentJson ?? "", row.coverKey ?? ""]),
 	].join("\n");
 	const avatarKeys = new Set(settingsRows.map((row) => row.avatarKey).filter(Boolean));
 

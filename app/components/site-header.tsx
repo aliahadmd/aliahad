@@ -51,6 +51,7 @@ const SECTIONS: { label: string; href: string }[] = [
 	{ label: "About", href: "/about" },
 	{ label: "Writing", href: "/writing" },
 	...PROJECT_GROUPS.map(({ label, path }) => ({ label, href: path })),
+	{ label: "Contact", href: "/contact" },
 ];
 
 export function SiteHeader({ settings }: { settings: Settings }) {

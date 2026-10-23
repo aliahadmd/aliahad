@@ -1,10 +1,21 @@
-import type { Project } from "../../database/schema";
-import { PROJECT_ACTION_LABELS, PROJECT_GROUPS } from "~/lib/labels";
-import { ArrowUpRightIcon } from "./social-icons";
+import { Link } from "react-router";
+import type { ProjectSummary } from "../../database/schema";
+import { PROJECT_GROUPS } from "~/lib/labels";
+import { formatPriceShort, hasPricing, productDetails, workDetails } from "~/lib/project-details";
+import { projectPath } from "~/lib/project-groups";
 
-function ProjectRow({ project }: { project: Project }) {
-	const content = (
-		<>
+/** Right-hand fact on a row: the price for products, the period for work. */
+function rowFact(project: ProjectSummary): string | null {
+	if (project.kind === "product") {
+		return hasPricing(project.details) ? formatPriceShort(productDetails(project.details)) : null;
+	}
+	return workDetails(project.details).period;
+}
+
+function ProjectRow({ project }: { project: ProjectSummary }) {
+	const fact = rowFact(project);
+	return (
+		<Link to={projectPath(project)} className="group flex items-baseline justify-between gap-4">
 			<span className="min-w-0 text-[15px]">
 				<span className="font-medium text-neutral-900 transition-colors group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
 					{project.name}
@@ -13,33 +24,17 @@ function ProjectRow({ project }: { project: Project }) {
 					<span className="ml-2 italic text-neutral-400">{project.tagline}</span>
 				)}
 			</span>
-			{project.url && (
-				<span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-neutral-400 transition-colors group-hover:text-neutral-700 dark:text-neutral-500 dark:group-hover:text-neutral-300">
-					{project.action ? PROJECT_ACTION_LABELS[project.action] : "View"}
-					<ArrowUpRightIcon className="h-3 w-3" />
+			{fact && (
+				<span className="shrink-0 font-mono text-xs text-neutral-400 transition-colors group-hover:text-neutral-700 dark:text-neutral-500 dark:group-hover:text-neutral-300">
+					{fact}
 				</span>
 			)}
-		</>
+		</Link>
 	);
-
-	if (project.url) {
-		return (
-			<a
-				href={project.url}
-				target="_blank"
-				rel="noreferrer"
-				className="group flex items-baseline justify-between gap-4"
-			>
-				{content}
-			</a>
-		);
-	}
-
-	return <div className="flex items-baseline justify-between gap-4">{content}</div>;
 }
 
 /** One project per row, in the order given (manual admin order). */
-export function ProjectList({ projects, className }: { projects: Project[]; className?: string }) {
+export function ProjectList({ projects, className }: { projects: ProjectSummary[]; className?: string }) {
 	return (
 		<ul className={`space-y-3.5 ${className ?? ""}`}>
 			{projects.map((project) => (
@@ -52,7 +47,7 @@ export function ProjectList({ projects, className }: { projects: Project[]; clas
 }
 
 /** Every published project, grouped by kind under small subheadings (About page). */
-export function ProjectGroups({ projects }: { projects: Project[] }) {
+export function ProjectGroups({ projects }: { projects: ProjectSummary[] }) {
 	return (
 		<div className="mt-5 space-y-9">
 			{PROJECT_GROUPS.map(({ kind, label }) => {

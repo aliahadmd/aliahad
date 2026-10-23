@@ -27,3 +27,8 @@ export function projectGroupMeta(
 		...(layout ? canonicalTags(layout.origin, group.path) : []),
 	];
 }
+
+/** Public detail page of a project: /products/<slug> or /work/<slug>. */
+export function projectPath(project: { kind: ProjectKind; slug: string }): string {
+	return `${projectGroup(project.kind).path}/${encodeURIComponent(project.slug)}`;
+}

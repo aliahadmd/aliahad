@@ -9,7 +9,7 @@ import { findPublicLayoutData, usePublicLayoutData } from "~/lib/public-layout";
 import { PROJECT_GROUPS } from "~/lib/labels";
 import { canonicalTags } from "~/lib/seo";
 import { HOME_POST_LIMIT, HOME_PROJECT_LIMIT } from "~/lib/site";
-import type { Project } from "../../../database/schema";
+import type { ProjectSummary } from "../../../database/schema";
 
 export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
@@ -46,7 +46,7 @@ export function meta({ matches }: Route.MetaArgs) {
  * Featured items of one kind, in manual order; until any are featured, the
  * first few so the section never disappears (same rule as writing).
  */
-function homeProjects(projects: Project[], kind: Project["kind"]) {
+function homeProjects(projects: ProjectSummary[], kind: ProjectSummary["kind"]) {
 	const ofKind = projects.filter((project) => project.kind === kind);
 	const featured = ofKind.filter((project) => project.featured);
 	return featured.length > 0

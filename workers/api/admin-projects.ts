@@ -3,18 +3,26 @@ import { zValidator } from "@hono/zod-validator";
 import {
 	createProject,
 	deleteProject,
-		reorderProjects,
+	reorderProjects,
 	setProjectFeatured,
 	updateProject,
 } from "../../app/lib/data/projects.server";
 import { getDb } from "../../app/lib/db.server";
+import { isUniqueConstraintError } from "./errors";
 import { featuredToggleSchema, projectInputSchema, reorderSchema } from "../../app/lib/schemas";
 
 export const adminProjectRoutes = new Hono<{ Bindings: Env }>();
 
+const SLUG_TAKEN = { error: "That slug is already used by another project of this type" } as const;
+
 adminProjectRoutes.post("/", zValidator("json", projectInputSchema), async (c) => {
-	const project = await createProject(getDb(c.env), c.req.valid("json"));
-	return c.json(project, 201);
+	try {
+		const project = await createProject(getDb(c.env), c.req.valid("json"));
+		return c.json({ id: project.id, slug: project.slug }, 201);
+	} catch (err) {
+		if (isUniqueConstraintError(err)) return c.json(SLUG_TAKEN, 409);
+		throw err;
+	}
 });
 
 // Must be registered before "/:id" so "reorder" is not captured as an id
@@ -30,11 +38,16 @@ adminProjectRoutes.put("/:id", zValidator("json", projectInputSchema), async (c)
 	if (!Number.isInteger(id)) {
 		return c.json({ error: "Invalid id" }, 400);
 	}
-	const project = await updateProject(getDb(c.env), id, c.req.valid("json"));
-	if (!project) {
-		return c.json({ error: "Not found" }, 404);
+	try {
+		const project = await updateProject(getDb(c.env), id, c.req.valid("json"));
+		if (!project) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		return c.json({ id: project.id, slug: project.slug });
+	} catch (err) {
+		if (isUniqueConstraintError(err)) return c.json(SLUG_TAKEN, 409);
+		throw err;
 	}
-	return c.json(project);
 });
 
 adminProjectRoutes.put("/:id/featured", zValidator("json", featuredToggleSchema), async (c) => {

@@ -2,15 +2,8 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { createPost, deletePost, setPostFeatured, updatePost } from "../../app/lib/data/posts.server";
 import { getDb } from "../../app/lib/db.server";
+import { isUniqueConstraintError } from "./errors";
 import { featuredToggleSchema, postInputSchema } from "../../app/lib/schemas";
-
-function isUniqueConstraintError(err: unknown): boolean {
-	const message =
-		err instanceof Error
-			? `${err.message} ${err.cause instanceof Error ? err.cause.message : ""}`
-			: "";
-	return message.includes("UNIQUE constraint failed");
-}
 
 export const adminPostRoutes = new Hono<{ Bindings: Env }>();
 

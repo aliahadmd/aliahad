@@ -65,7 +65,7 @@ export async function signHmac(secret: string, message: string): Promise<string>
 	return base64urlEncode(signature);
 }
 
-async function verifyHmac(
+export async function verifyHmac(
 	secret: string,
 	message: string,
 	signatureValue: string,

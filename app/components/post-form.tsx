@@ -1,14 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { useBlocker } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { DraftBanner } from "~/components/draft-banner";
 import { PostEditor, type PostEditorHandle } from "~/components/post-editor";
 import { postInputSchema, type PostFormValues, type PostInput } from "~/lib/schemas";
 import { slugify } from "~/lib/slugify";
-import { SAVED_NOTICE_MS } from "~/lib/site";
-import { readStorage, removeStorage, writeStorage } from "~/lib/storage";
-import { useHydrated } from "~/lib/use-hydrated";
-import { primaryButtonClass } from "~/lib/styles";
+import { removeStorage } from "~/lib/storage";
+import {
+	useLeaveGuard,
+	useLocalDraft,
+	useSavedNotice,
+	useSaveShortcut,
+	type LocalDraft,
+} from "~/lib/use-form-guards";
+import {
+	fieldErrorClass,
+	primaryButtonClass,
+	propertyInputClass,
+	propertyLabelClass,
+} from "~/lib/styles";
 
 export type PostSubmitResult = { error: string; field?: "slug" } | undefined;
 
@@ -26,31 +36,7 @@ type PostFormProps = {
 	serverUpdatedAt?: number;
 };
 
-const DRAFT_AUTOSAVE_MS = 800;
-const DRAFT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
-type LocalDraft = { savedAt: number; values: PostFormValues };
-
-/** A stored draft newer than the server copy (and not stale), if any. */
-function readDraft(key: string, serverUpdatedAt = 0): LocalDraft | null {
-	try {
-		const draft = JSON.parse(readStorage(key) ?? "null") as LocalDraft | null;
-		if (!draft?.values || typeof draft.savedAt !== "number") return null;
-		if (draft.savedAt <= serverUpdatedAt || Date.now() - draft.savedAt > DRAFT_MAX_AGE_MS) return null;
-		return draft;
-	} catch {
-		return null;
-	}
-}
-
-const draftTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-const UNSAVED_WARNING = "You have unsaved changes. Leave without saving?";
-
-const propertyLabelClass = "w-24 shrink-0 pt-1.5 text-xs text-neutral-400 dark:text-neutral-500";
-const propertyInputClass =
-	"w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 focus:border-neutral-200 focus:bg-white focus:outline-none dark:text-neutral-300 dark:hover:bg-neutral-900 dark:focus:border-neutral-800 dark:focus:bg-neutral-950";
-const fieldErrorClass = "mt-1 px-2 text-xs text-rose-600 dark:text-rose-400";
 
 /**
  * Notion-style post page: a large title, a compact property list (slug,
@@ -72,7 +58,7 @@ export function PostForm({
 		getValues,
 		handleSubmit,
 		register,
-				reset,
+		reset,
 		resetField,
 		setError,
 		setValue,
@@ -80,27 +66,14 @@ export function PostForm({
 		resolver: zodResolver(postInputSchema),
 		defaultValues,
 	});
-	// ---------- Local draft autosave ----------
-	// Kept in this browser only: autosaving to the server could publish
-	// half-finished edits of a live post. Restoring is always explicit.
-	const hydrated = useHydrated();
-	const recoverable = useMemo(
-		() => (hydrated ? readDraft(draftKey, serverUpdatedAt) : null),
-		[hydrated, draftKey, serverUpdatedAt],
-	);
+	// ---------- Local draft autosave (this browser only) ----------
+	const watched = useWatch({ control });
+	const recoverable = useLocalDraft<PostFormValues>({ key: draftKey, serverUpdatedAt, isDirty, watched, getValues });
 	const [draftChoice, setDraftChoice] = useState<"pending" | "restored" | "discarded">("pending");
 	// The editor reads its content on mount; restoring a draft remounts it
 	const [editorSeed, setEditorSeed] = useState({ key: 0, content: defaultValues.contentJson });
-	const watched = useWatch({ control });
-	useEffect(() => {
-		if (!isDirty) return;
-		const id = window.setTimeout(() => {
-			writeStorage(draftKey, JSON.stringify({ savedAt: Date.now(), values: getValues() } satisfies LocalDraft));
-		}, DRAFT_AUTOSAVE_MS);
-		return () => window.clearTimeout(id);
-	}, [watched, isDirty, draftKey, getValues]);
 
-	function restoreDraft(draft: LocalDraft) {
+	function restoreDraft(draft: LocalDraft<PostFormValues>) {
 		// Server values stay the baseline, so the restored edits count as unsaved
 		reset(draft.values, { keepDefaultValues: true });
 		setEditorSeed((seed) => ({ key: seed.key + 1, content: draft.values.contentJson }));
@@ -131,40 +104,9 @@ export function PostForm({
 	// Guard unsaved edits: in-app navigation via useBlocker, tab close/reload
 	// via beforeunload. Saving (create redirects) and deleting navigate away
 	// on purpose, so they never block.
-	const hasUnsavedChanges = isDirty && !isSubmitting && !deleting;
-	const blocker = useBlocker(hasUnsavedChanges);
-	useEffect(() => {
-		if (blocker.state !== "blocked") return;
-		if (window.confirm(UNSAVED_WARNING)) {
-			blocker.proceed();
-		} else {
-			blocker.reset();
-		}
-	}, [blocker]);
-	useEffect(() => {
-		if (!hasUnsavedChanges) return;
-		const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-		window.addEventListener("beforeunload", onBeforeUnload);
-		return () => window.removeEventListener("beforeunload", onBeforeUnload);
-	}, [hasUnsavedChanges]);
-
-	useEffect(() => {
-		if (!saved) return;
-		const id = window.setTimeout(() => setSaved(false), SAVED_NOTICE_MS);
-		return () => window.clearTimeout(id);
-	}, [saved]);
-
-	// ⌘S / Ctrl+S saves instead of opening the browser's "Save page" dialog
-	useEffect(() => {
-		const onKey = (event: KeyboardEvent) => {
-			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
-				event.preventDefault();
-				formRef.current?.requestSubmit();
-			}
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, []);
+	useLeaveGuard(isDirty && !isSubmitting && !deleting);
+	useSavedNotice(saved, useCallback(() => setSaved(false), []));
+	useSaveShortcut(formRef);
 
 	const submit = handleSubmit(async (input) => {
 		setSaved(false);
@@ -207,30 +149,11 @@ export function PostForm({
 			)}
 
 			{recoverable && draftChoice === "pending" && (
-				<div
-					role="status"
-					className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
-				>
-					<span>
-						Unsaved changes from {draftTime.format(recoverable.savedAt)} were kept in this browser.
-					</span>
-					<span className="flex gap-2">
-						<button
-							type="button"
-							onClick={() => restoreDraft(recoverable)}
-							className="rounded bg-amber-900 px-2.5 py-1 text-xs font-medium text-amber-50 hover:bg-amber-800 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-100"
-						>
-							Restore
-						</button>
-						<button
-							type="button"
-							onClick={discardDraft}
-							className="rounded px-2.5 py-1 text-xs font-medium hover:bg-amber-100 dark:hover:bg-amber-900"
-						>
-							Discard
-						</button>
-					</span>
-				</div>
+				<DraftBanner
+					savedAt={recoverable.savedAt}
+					onRestore={() => restoreDraft(recoverable)}
+					onDiscard={discardDraft}
+				/>
 			)}
 
 			<textarea
