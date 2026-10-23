@@ -1,7 +1,7 @@
 import { documentPlainText, parseStoredContent } from "../app/lib/editor/format";
 import { renderPostHtml } from "../app/lib/editor/render.server";
 import { SITE_LOCALE } from "../app/lib/site";
-import type { Post, Settings } from "../database/schema";
+import type { Post, SiteSettings } from "../database/schema";
 
 function escapeXml(value: string): string {
 	return value
@@ -36,7 +36,7 @@ export async function renderRssFeed({
 }: {
 	origin: string;
 	posts: Post[];
-	settings: Settings;
+	settings: SiteSettings;
 }): Promise<string> {
 	const siteOrigin = new URL(origin).origin;
 	const displayName = settings.displayName.trim() || new URL(siteOrigin).hostname;

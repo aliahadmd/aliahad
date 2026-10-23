@@ -1,18 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useRevalidator } from "react-router";
+import { Link, useRevalidator } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Route } from "./+types/about";
 import type { AboutEntry, AboutSection } from "../../../database/schema";
 import { apiRequest } from "~/lib/api-client";
-import { PostEditor, type PostEditorHandle } from "~/components/post-editor";
 import { cloudflareContext } from "~/lib/context.server";
-import { groupAboutEntries, listAboutEntries } from "~/lib/data/about.server";
-import { getSettings } from "~/lib/data/settings.server";
+import { getAboutText, groupAboutEntries, listAboutEntries } from "~/lib/data/about.server";
 import { getDb } from "~/lib/db.server";
-import { parseStoredContent, type StoredContent } from "~/lib/editor/format";
 import { ABOUT_SECTION_LABELS } from "~/lib/labels";
-import { SAVED_NOTICE_MS } from "~/lib/site";
 import {
 	aboutEntryInputSchema,
 	type AboutEntryFormValues,
@@ -23,12 +19,22 @@ import { inputClass, primaryButtonClass } from "~/lib/styles";
 export async function loader({ context }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
-	const [settings, entries] = await Promise.all([getSettings(db), listAboutEntries(db)]);
+	const [about, entries] = await Promise.all([getAboutText(db), listAboutEntries(db)]);
 	return {
-		about: settings.about,
-		aboutJson: parseStoredContent(settings.aboutJson),
+		excerpt: plainExcerpt(about.about),
+		hasDraft: about.draftJson !== null,
 		groups: groupAboutEntries(entries),
 	};
+}
+
+/** First paragraph of the published intro's markdown export, as plain text. */
+function plainExcerpt(markdown: string): string {
+	const first = markdown.split(/\n{2,}/).find((block) => block.trim()) ?? "";
+	return first
+		.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+		.replace(/[*_`>#]/g, "")
+		.trim()
+		.slice(0, 280);
 }
 
 export function meta() {
@@ -135,47 +141,13 @@ function EntryFields({
 }
 
 export default function AdminAbout({ loaderData }: Route.ComponentProps) {
-	const { about, aboutJson, groups } = loaderData;
+	const { excerpt, hasDraft, groups } = loaderData;
 	const revalidator = useRevalidator();
-
-	// The intro uses the same block editor as posts. `baseline` is the
-	// editor's normalized load (or last save) so unchanged text isn't "dirty".
-	const [aboutDraft, setAboutDraft] = useState<StoredContent | null>(aboutJson);
-	const [baseline, setBaseline] = useState<string | null>(null);
-	const [editorHandle, setEditorHandle] = useState<PostEditorHandle | null>(null);
-	const aboutDirty = baseline !== null && aboutDraft !== null && JSON.stringify(aboutDraft) !== baseline;
-	const [savingAbout, setSavingAbout] = useState(false);
-	const [aboutSaved, setAboutSaved] = useState(false);
-	const [aboutError, setAboutError] = useState<string | null>(null);
 
 	const [addingSection, setAddingSection] = useState<AboutSection | null>(null);
 	const [editingId, setEditingId] = useState<number | null>(null);
 	// Errors from row actions (move/delete) that have no form to show them in
 	const [listError, setListError] = useState<string | null>(null);
-
-	useEffect(() => {
-		if (!aboutSaved) return;
-		const id = window.setTimeout(() => setAboutSaved(false), SAVED_NOTICE_MS);
-		return () => window.clearTimeout(id);
-	}, [aboutSaved]);
-
-	async function saveAbout() {
-		setSavingAbout(true);
-		setAboutSaved(false);
-		setAboutError(null);
-		const result = await apiRequest("/api/admin/about", {
-			method: "PUT",
-			json: { about: editorHandle?.getMarkdown() ?? about, aboutJson: aboutDraft },
-		});
-		setSavingAbout(false);
-		if (!result.ok) {
-			setAboutError(`Failed to save: ${result.error}`);
-			return;
-		}
-		setBaseline(JSON.stringify(aboutDraft));
-		setAboutSaved(true);
-		revalidator.revalidate();
-	}
 
 	async function request(
 		path: string,
@@ -217,40 +189,35 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 				</p>
 			)}
 
-			<section className="mt-6">
-				<div className="flex items-center justify-between">
-					<h2 className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Intro</h2>
-					<div className="flex items-center gap-3">
-						{aboutSaved ? (
-							<span className="text-sm text-emerald-600 dark:text-emerald-400">Saved ✓</span>
-						) : aboutDirty ? (
-							<span className="text-xs text-neutral-400">Unsaved changes</span>
-						) : null}
-						{aboutError && (
-							<span className="text-sm text-rose-600 dark:text-rose-400">{aboutError}</span>
+			<section className="mt-6 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<div className="flex items-center gap-2">
+						<h2 className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Intro</h2>
+						{hasDraft && (
+							<span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+								Unpublished draft
+							</span>
 						)}
-						<button
-							type="button"
-							onClick={saveAbout}
-							disabled={savingAbout}
-							className={`${primaryButtonClass} px-3 py-1.5`}
-						>
-							{savingAbout ? "Saving…" : "Save intro"}
-						</button>
+					</div>
+					<div className="flex items-center gap-3">
+						{hasDraft && (
+							<a
+								href="/about?preview=draft"
+								target="_blank"
+								rel="noreferrer"
+								className="text-sm text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+							>
+								Preview draft ↗
+							</a>
+						)}
+						<Link to="/admin/about/intro" className={`${primaryButtonClass} px-3 py-1.5`}>
+							Edit intro
+						</Link>
 					</div>
 				</div>
-				<div className="mt-3">
-					<PostEditor
-						initialContent={aboutJson}
-						onChange={setAboutDraft}
-						onReady={setEditorHandle}
-						// Editor-made normalization is the clean baseline, not an edit
-						onNormalized={(content) => {
-							setAboutDraft(content);
-							setBaseline((current) => current ?? JSON.stringify(content));
-						}}
-					/>
-				</div>
+				<p className="mt-3 line-clamp-3 text-sm text-neutral-600 dark:text-neutral-400">
+					{excerpt || "No intro yet."}
+				</p>
 			</section>
 
 			{ABOUT_SECTION_LABELS.map(({ key, label }) => {

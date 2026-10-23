@@ -66,7 +66,7 @@ database/schema.ts           Drizzle schema (posts, post_likes, projects, inquir
 drizzle/                     Generated + custom seed migrations (committed)
 app/routes.ts                Route config (public layout + admin layout)
 app/routes/public/           home, about, writing, post, products + work (archives), project (one module for /products/:slug + /work/:slug), contact (+ layout with SiteHeader)
-app/routes/admin/            login, layout (auth middleware + new-inquiry count), dashboard, post-new/edit, projects (list), project-new/edit, inquiries, about, settings
+app/routes/admin/            login, layout (auth middleware + new-inquiry count), dashboard, post-new/edit, projects (list), project-new/edit, inquiries, about (intro card + entries), about-intro (full-page intro editor), settings
 app/lib/db.server.ts         Drizzle client factory (getDb(env))
 app/lib/context.server.ts    cloudflareContext (env + ctx for loaders)
 app/lib/session.server.ts    Signed session cookie backed by admin_sessions + OTP hashing; shared by Hono AND RR middleware
@@ -94,7 +94,7 @@ app/lib/slugify.ts           Title → slug helper (Unicode-aware; Latin diacrit
 app/lib/data/*.server.ts     All D1 queries (Drizzle); media.server.ts finds unreferenced R2 images
 app/lib/theme.tsx            light/dark/system ThemeProvider (useSyncExternalStore) + pre-hydration script
 app/components/post-editor/  Notion-style block editor (Tiptap): slash menu, drag handle, bubble toolbar, media upload (paste/drop/pick), node views (incl. showcase-views)
-app/components/              SiteHeader (nav/menu), PostForm + ProjectForm (full-page editors), Field, DraftBanner, AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid/media/embeds/copy buttons), ImageLightbox (click-to-zoom <dialog>), forms, icons
+app/components/              SiteHeader (nav/menu), PostForm + ProjectForm + AboutIntroForm (full-page editors), Field, DraftBanner, PreviewBanner, AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid/media/embeds/copy buttons), ImageLightbox (click-to-zoom <dialog>), forms, icons
 ```
 
 Content model: `posts` (slug, `content_json` document + derived markdown
@@ -111,7 +111,8 @@ on `/products` or `/work`), `inquiries` (contact-form messages, optionally
 about a product; status new/replied/archived), `settings` (single row, id=1: profile, avatar
 R2 key, social URLs, contact email, long-form about markdown), `about_entries`
 (section: work/education/skills/awards/languages), `settings.about_json` (the
-About intro as a block-editor document, like posts), `auth_challenges` (hashed
+About intro as a block-editor document, like posts; unpublished edits live in
+`about_draft_json` until published), `auth_challenges` (hashed
 one-time admin login codes, kept 24h so the hourly send cap can count them),
 `admin_sessions` (one row per login; logout revokes it).
 
@@ -282,6 +283,12 @@ read current values before writing production data.
    *and* the admin session is valid, then render a banner and send
    `Cache-Control: private, no-store` + `X-Robots-Tag: noindex` (+ robots
    meta). Never add caching to those routes without keeping drafts out of it.
+   The About intro is always live, so it has a draft *revision* instead
+   (`settings.about_draft_json`: Save draft / Preview / Publish / Discard in
+   `AboutIntroForm`); `/about?preview=draft` renders it for the admin only.
+   `getSettings()` returns `SiteSettings` (profile columns only) because the
+   public layout ships it to every page: never widen it to the About text or
+   its draft.
 
 ## Ship checklist
 

@@ -1,6 +1,7 @@
 import { data, Link, type MetaDescriptor } from "react-router";
 import type { Route } from "./+types/project";
 import { PostBody } from "~/components/post-body";
+import { PreviewBanner } from "~/components/preview-banner";
 import { ArrowUpRightIcon } from "~/components/social-icons";
 import { cloudflareContext } from "~/lib/context.server";
 import { getProjectBySlug, getPublishedProject } from "~/lib/data/projects.server";
@@ -289,14 +290,7 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 
 	return (
 		<main>
-			{preview && (
-				<p
-					role="status"
-					className="mb-8 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
-				>
-					Draft preview — only you can see this page. It shows the last saved version.
-				</p>
-			)}
+			{preview && <PreviewBanner />}
 			<article>
 				<header>
 					{details && (

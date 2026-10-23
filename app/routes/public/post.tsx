@@ -2,6 +2,7 @@ import { data, Link, type MetaDescriptor } from "react-router";
 import type { Route } from "./+types/post";
 import { LikeButton } from "~/components/like-button";
 import { PostBody } from "~/components/post-body";
+import { PreviewBanner } from "~/components/preview-banner";
 import { cloudflareContext } from "~/lib/context.server";
 import { getPostBySlug, getPublishedPostBySlug, getReadNextPosts } from "~/lib/data/posts.server";
 import { getDb } from "~/lib/db.server";
@@ -72,14 +73,7 @@ export default function Post({ loaderData }: Route.ComponentProps) {
 	const published = post.publishedAt ?? post.createdAt;
 	return (
 		<main>
-			{preview && (
-				<p
-					role="status"
-					className="mb-8 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
-				>
-					Draft preview — only you can see this page. It shows the last saved version.
-				</p>
-			)}
+			{preview && <PreviewBanner />}
 			<article>
 				<p className="text-sm text-neutral-400">{formatDate(published)}</p>
 				<h1 className="editorial-heading mt-2 text-2xl md:text-[28px]">{post.title}</h1>

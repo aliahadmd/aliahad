@@ -111,10 +111,14 @@ export const settings = sqliteTable("settings", {
 	id: integer("id").primaryKey(),
 	displayName: text("display_name").notNull().default(""),
 	bio: text("bio").notNull().default(""),
-		// long-form "about me": markdown export (legacy source until first save
-	// from the block editor) + the editor document, as for posts
+	// Long-form "about me": the published editor document + its markdown
+	// export, as for posts. Edits are saved as a draft (about_draft_json,
+	// admin-only preview) until published.
 	about: text("about").notNull().default(""),
 	aboutJson: text("about_json"),
+	aboutDraftJson: text("about_draft_json"),
+	aboutDraftSavedAt: integer("about_draft_saved_at", { mode: "timestamp" }),
+	aboutPublishedAt: integer("about_published_at", { mode: "timestamp" }),
 	avatarKey: text("avatar_key"),
 	xUrl: text("x_url"),
 	youtubeUrl: text("youtube_url"),
@@ -186,6 +190,14 @@ export type Project = typeof projects.$inferSelect;
 export type ProjectSummary = Omit<Project, "content" | "contentJson" | "tags" | "links" | "highlights">;
 export type Inquiry = typeof inquiries.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
+/**
+ * The profile part of settings: what the public layout loads on every page.
+ * The About text (and its unpublished draft) is loaded only where needed.
+ */
+export type SiteSettings = Omit<
+	Settings,
+	"about" | "aboutJson" | "aboutDraftJson" | "aboutDraftSavedAt" | "aboutPublishedAt"
+>;
 export type AuthChallenge = typeof authChallenges.$inferSelect;
 export type AboutEntry = typeof aboutEntries.$inferSelect;
 export type AdminSession = typeof adminSessions.$inferSelect;

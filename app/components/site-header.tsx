@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
-import type { Settings } from "../../database/schema";
+import type { SiteSettings } from "../../database/schema";
 import { PROJECT_GROUPS } from "~/lib/labels";
 import { SocialLinks } from "./social-icons";
 import { ThemeToggle } from "./theme-toggle";
@@ -54,7 +54,7 @@ const SECTIONS: { label: string; href: string }[] = [
 	{ label: "Contact", href: "/contact" },
 ];
 
-export function SiteHeader({ settings }: { settings: Settings }) {
+export function SiteHeader({ settings }: { settings: SiteSettings }) {
 	const { pathname } = useLocation();
 	// The menu belongs to the page it was opened on, so any navigation closes it
 	const [openOn, setOpenOn] = useState<string | null>(null);

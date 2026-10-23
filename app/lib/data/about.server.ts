@@ -6,7 +6,7 @@ import {
 	type AboutSection,
 } from "../../../database/schema";
 import type { Db } from "../db.server";
-import type { AboutEntryInput, AboutTextInput } from "../schemas";
+import type { AboutDraftInput, AboutEntryInput, AboutTextInput } from "../schemas";
 
 export async function listAboutEntries(db: Db): Promise<AboutEntry[]> {
 	return db
@@ -100,25 +100,59 @@ export async function reorderAboutEntries(db: Db, ids: number[]): Promise<boolea
 	return true;
 }
 
-/** The long-form about text (the rest of settings comes from the layout). */
-export async function getAboutText(db: Db): Promise<{ about: string; aboutJson: string | null }> {
+export type AboutText = {
+	/** Markdown export of the published document */
+	about: string;
+	aboutJson: string | null;
+	/** Unpublished edits (admin-only preview); null when there are none */
+	draftJson: string | null;
+	draftSavedAt: Date | null;
+	publishedAt: Date | null;
+};
+
+/** The About intro, published and draft (the rest of settings comes from the layout). */
+export async function getAboutText(db: Db): Promise<AboutText> {
 	const [row] = await db
-		.select({ about: settings.about, aboutJson: settings.aboutJson })
+		.select({
+			about: settings.about,
+			aboutJson: settings.aboutJson,
+			draftJson: settings.aboutDraftJson,
+			draftSavedAt: settings.aboutDraftSavedAt,
+			publishedAt: settings.aboutPublishedAt,
+		})
 		.from(settings)
 		.where(eq(settings.id, 1))
 		.limit(1);
-	return row ?? { about: "", aboutJson: null };
+	return row ?? { about: "", aboutJson: null, draftJson: null, draftSavedAt: null, publishedAt: null };
 }
 
-export async function updateAboutText(db: Db, input: AboutTextInput): Promise<void> {
-	const values = {
-		about: input.about,
-		aboutJson: input.aboutJson ? JSON.stringify(input.aboutJson) : null,
-	};
-	// Upsert: a bare UPDATE silently matches zero rows if the single settings
-	// row is ever missing.
+// Upserts: a bare UPDATE silently matches zero rows if the single settings
+// row is ever missing.
+async function writeAboutColumns(db: Db, values: Partial<typeof settings.$inferInsert>) {
 	await db
 		.insert(settings)
 		.values({ id: 1, ...values })
 		.onConflictDoUpdate({ target: settings.id, set: values });
+}
+
+/** Publishes the intro and clears any draft (it is now the live version). */
+export async function publishAboutText(db: Db, input: AboutTextInput): Promise<void> {
+	await writeAboutColumns(db, {
+		about: input.about,
+		aboutJson: JSON.stringify(input.aboutJson),
+		aboutDraftJson: null,
+		aboutDraftSavedAt: null,
+		aboutPublishedAt: new Date(),
+	});
+}
+
+/** Saves unpublished edits; the public page keeps showing the published intro. */
+export async function saveAboutDraft(db: Db, input: AboutDraftInput): Promise<Date> {
+	const savedAt = new Date();
+	await writeAboutColumns(db, { aboutDraftJson: JSON.stringify(input.aboutJson), aboutDraftSavedAt: savedAt });
+	return savedAt;
+}
+
+export async function discardAboutDraft(db: Db): Promise<void> {
+	await writeAboutColumns(db, { aboutDraftJson: null, aboutDraftSavedAt: null });
 }

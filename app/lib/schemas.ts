@@ -279,6 +279,11 @@ export const aboutTextSchema = z.object({
 	aboutJson: requiredDocumentSchema,
 });
 
+/** Unpublished About edits (Save draft / Preview). */
+export const aboutDraftSchema = z.object({
+	aboutJson: requiredDocumentSchema,
+});
+
 export const aboutEntryInputSchema = z.object({
 	section: z.enum(ABOUT_SECTIONS),
 	title: z.string().trim().min(1, "Title is required").max(200),
@@ -290,7 +295,8 @@ export const aboutEntryInputSchema = z.object({
 export type RequestCodeValues = z.infer<typeof requestCodeSchema>;
 export type OtpCodeValues = z.infer<typeof otpCodeSchema>;
 export type VerifyCodeValues = z.infer<typeof verifyCodeSchema>;
-export type AboutTextInput = z.infer<typeof aboutTextSchema>;
+export type AboutTextInput = z.output<typeof aboutTextSchema>;
+export type AboutDraftInput = z.output<typeof aboutDraftSchema>;
 export type AboutEntryFormValues = z.input<typeof aboutEntryInputSchema>;
 export type AboutEntryInput = z.output<typeof aboutEntryInputSchema>;
 export type PostFormValues = z.input<typeof postInputSchema>;

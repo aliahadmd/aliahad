@@ -4,16 +4,29 @@ import {
 	createAboutEntry,
 	deleteAboutEntry,
 	reorderAboutEntries,
+	discardAboutDraft,
+	publishAboutText,
+	saveAboutDraft,
 	updateAboutEntry,
-	updateAboutText,
 } from "../../app/lib/data/about.server";
 import { getDb } from "../../app/lib/db.server";
-import { aboutEntryInputSchema, aboutTextSchema, reorderSchema } from "../../app/lib/schemas";
+import { aboutDraftSchema, aboutEntryInputSchema, aboutTextSchema, reorderSchema } from "../../app/lib/schemas";
 
 export const adminAboutRoutes = new Hono<{ Bindings: Env }>();
 
+// Publish: the intro goes live and any draft is cleared
 adminAboutRoutes.put("/", zValidator("json", aboutTextSchema), async (c) => {
-	await updateAboutText(getDb(c.env), c.req.valid("json"));
+	await publishAboutText(getDb(c.env), c.req.valid("json"));
+	return c.json({ ok: true });
+});
+
+adminAboutRoutes.put("/draft", zValidator("json", aboutDraftSchema), async (c) => {
+	const savedAt = await saveAboutDraft(getDb(c.env), c.req.valid("json"));
+	return c.json({ savedAt: savedAt.getTime() });
+});
+
+adminAboutRoutes.delete("/draft", async (c) => {
+	await discardAboutDraft(getDb(c.env));
 	return c.json({ ok: true });
 });
 

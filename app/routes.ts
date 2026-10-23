@@ -23,6 +23,7 @@ export default [
 			route("projects/:id/edit", "routes/admin/project-edit.tsx"),
 			route("inquiries", "routes/admin/inquiries.tsx"),
 			route("about", "routes/admin/about.tsx"),
+			route("about/intro", "routes/admin/about-intro.tsx"),
 			route("settings", "routes/admin/settings.tsx"),
 		]),
 	]),
