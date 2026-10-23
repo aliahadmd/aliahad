@@ -854,6 +854,152 @@ media-controller:not([mediapaused]) .video-big-play {
 	}
 }
 
+/* ---------- Showcase (pinned-media scrollytelling; ~/lib/editor/showcase-nodes) ----------
+   Stacked by default (phones, no JS, before hydration). PostBody adds
+   .is-enhanced, and from 1024px the media column pins while steps scroll. */
+.showcase {
+	margin-block: 2.5rem;
+}
+.prose .showcase-steps {
+	display: grid;
+	gap: 2.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.prose .showcase-steps > li {
+	margin: 0;
+	padding: 0;
+}
+.showcase-step-media {
+	margin: 0 0 1.25rem;
+}
+.showcase-step-media img,
+.showcase-step-media video,
+.showcase-slide img,
+.showcase-slide video {
+	display: block;
+	border: 1px solid var(--color-neutral-100);
+	border-radius: 0.75rem;
+	background: var(--color-neutral-50);
+}
+.dark .showcase-step-media img,
+.dark .showcase-step-media video,
+.dark .showcase-slide img,
+.dark .showcase-slide video {
+	border-color: var(--color-neutral-800);
+	background: var(--color-neutral-900);
+}
+.showcase-step-media img,
+.showcase-step-media video {
+	width: 100%;
+	height: auto;
+}
+.showcase-step-body > :first-child {
+	margin-top: 0;
+}
+.showcase-step-body > :last-child {
+	margin-bottom: 0;
+}
+.showcase-media {
+	display: none;
+}
+@media (min-width: 1024px) {
+	/* Wider than the reading column: up to 68rem, 2rem from the viewport edges */
+	.showcase.is-enhanced {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		column-gap: 3.5rem;
+		margin-inline: calc(50% - min(34rem, 50vw - 2rem));
+	}
+	.showcase.is-enhanced .showcase-steps {
+		grid-row: 1;
+		grid-column: 1;
+		gap: 0;
+		/* Room for the media to stay pinned while the last step is centered */
+		padding-bottom: 8vh;
+	}
+	.showcase.is-enhanced .showcase-step {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-height: 75vh;
+	}
+	/* The in-step copy stays for screen readers; the pinned stack is aria-hidden */
+	.showcase.is-enhanced .showcase-step-media {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.showcase.is-enhanced .showcase-step-body {
+		opacity: 0.35;
+		transition: opacity 0.35s ease;
+	}
+	.showcase.is-enhanced .showcase-step.is-active .showcase-step-body {
+		opacity: 1;
+	}
+	.showcase.is-enhanced .showcase-media {
+		display: block;
+		position: sticky;
+		top: 4.5rem;
+		grid-row: 1;
+		grid-column: 2;
+		align-self: start;
+		height: calc(100vh - 8rem);
+	}
+	.showcase-frame {
+		position: relative;
+		height: 100%;
+	}
+	.showcase-slide {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		opacity: 0;
+		transition: opacity 0.5s ease;
+	}
+	.showcase-slide.is-active {
+		opacity: 1;
+	}
+	.showcase-slide img,
+	.showcase-slide video {
+		width: auto;
+		height: auto;
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: contain;
+	}
+}
+/* Polish where supported: each step's text drifts up as it enters */
+@supports ((animation-timeline: view()) and (animation-range: 0% 100%)) {
+	@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+		.showcase.is-enhanced .showcase-step-body {
+			animation: showcase-rise linear both;
+			animation-timeline: view();
+			animation-range: entry 0% cover 35%;
+		}
+	}
+}
+@keyframes showcase-rise {
+	from {
+		translate: 0 1.5rem;
+	}
+	to {
+		translate: 0 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.showcase.is-enhanced .showcase-step-body,
+	.showcase-slide {
+		transition: none;
+	}
+}
+
 /* ---------- Image lightbox (~/components/image-lightbox) ---------- */
 .prose img.zoomable {
 	cursor: zoom-in;

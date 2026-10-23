@@ -8,7 +8,7 @@ import { useEffect, useRef, type RefObject } from "react";
  * Images inside links (they already go somewhere) and video-embed
  * thumbnails are left alone.
  */
-const ZOOMABLE = "img:not(a img):not(.video-embed img)";
+const ZOOMABLE = "img:not(a img):not(.video-embed img):not(.showcase-media img)";
 
 let supportsDisplayTransition: boolean | undefined;
 

@@ -6,6 +6,7 @@ import { Mathematics } from "@tiptap/extension-mathematics";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Callout, Tables, Toggle, ToggleContent, ToggleSummary } from "./block-nodes";
 import { Audio, MediaImage, Video, VideoEmbed } from "./media-nodes";
+import { Showcase, ShowcaseStep } from "./showcase-nodes";
 
 /**
  * The post content schema, shared by the browser editor and the server
@@ -78,7 +79,7 @@ export function normalizeCodeLanguage(language: unknown): string {
 }
 
 /** Nodes the editor may extend (node views only; never names or attributes). */
-type ExtendableNode = "codeBlock" | "video" | "audio" | "videoEmbed" | "callout";
+type ExtendableNode = "codeBlock" | "video" | "audio" | "videoEmbed" | "callout" | "showcase" | "showcaseStep";
 
 type ContentExtensionOptions = {
 	/** Browser-only: add node views without changing the schema. */
@@ -91,6 +92,8 @@ const baseNodes: Record<ExtendableNode, Node> = {
 	audio: Audio,
 	videoEmbed: VideoEmbed,
 	callout: Callout,
+	showcase: Showcase,
+	showcaseStep: ShowcaseStep,
 };
 
 export function contentExtensions(options: ContentExtensionOptions = {}): Extensions {
@@ -115,6 +118,8 @@ export function contentExtensions(options: ContentExtensionOptions = {}): Extens
 		node("audio"),
 		node("videoEmbed"),
 		node("callout"),
+		node("showcase"),
+		node("showcaseStep"),
 		Toggle,
 		ToggleSummary,
 		ToggleContent,

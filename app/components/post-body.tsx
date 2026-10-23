@@ -9,11 +9,14 @@ const MERMAID_SELECTOR = ".mermaid-diagram[data-source]";
 
 let renderCount = 0;
 
+// Keep in sync with the showcase breakpoint in app.css
+const SHOWCASE_PINNED_QUERY = "(min-width: 1024px)";
+
 /**
  * Renders post HTML produced on the server (renderPostHtml). Everything here
  * is progressive enhancement after hydration: Mermaid diagrams (re-rendered
  * on theme change), Media Chrome players, click-to-load embeds, code copy
- * buttons, and click-to-zoom images.
+ * buttons, pinned showcase media, and click-to-zoom images.
  */
 export function PostBody({ html }: { html: string }) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -96,6 +99,72 @@ export function PostBody({ html }: { html: string }) {
 		}
 		return () => {
 			for (const button of buttons) button.remove();
+		};
+	}, [html]);
+
+	// Showcases: pin the media column on wide screens and crossfade it to the
+	// step crossing the middle of the viewport. Without this (no JS, phones)
+	// the steps simply stack, each with its own media.
+	useEffect(() => {
+		const showcases = [...(ref.current?.querySelectorAll<HTMLElement>("[data-showcase]") ?? [])];
+		if (showcases.length === 0 || !("IntersectionObserver" in window)) return;
+		const wide = window.matchMedia(SHOWCASE_PINNED_QUERY);
+		const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const cleanups: (() => void)[] = [];
+		for (const showcase of showcases) {
+			const steps = [...showcase.querySelectorAll<HTMLElement>(".showcase-step")];
+			const slides = [...showcase.querySelectorAll<HTMLElement>(".showcase-slide")];
+			if (slides.length === 0) continue;
+			let active = 0;
+			let visible = false;
+			const sync = () => {
+				// A step without media keeps showing the previous step's
+				const slide =
+					[...slides].reverse().find((candidate) => Number(candidate.dataset.step) <= active) ?? slides[0];
+				steps.forEach((step, index) => step.classList.toggle("is-active", index === active));
+				for (const candidate of slides) {
+					const current = candidate === slide;
+					candidate.classList.toggle("is-active", current);
+					// Muted loops play only while seen, pinned and motion is welcome
+					const video = candidate.querySelector("video");
+					if (!video) continue;
+					if (current && visible && wide.matches && !reducedMotion.matches) {
+						video.play().catch(() => {});
+					} else {
+						video.pause();
+					}
+				}
+			};
+			const stepObserver = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (entry.isIntersecting) active = steps.indexOf(entry.target as HTMLElement);
+					}
+					sync();
+				},
+				// A thin line across the middle of the viewport
+				{ rootMargin: "-50% 0px -50% 0px" },
+			);
+			const viewObserver = new IntersectionObserver(([entry]) => {
+				visible = entry.isIntersecting;
+				sync();
+			});
+			for (const step of steps) stepObserver.observe(step);
+			viewObserver.observe(showcase);
+			wide.addEventListener("change", sync);
+			reducedMotion.addEventListener("change", sync);
+			showcase.classList.add("is-enhanced");
+			sync();
+			cleanups.push(() => {
+				stepObserver.disconnect();
+				viewObserver.disconnect();
+				wide.removeEventListener("change", sync);
+				reducedMotion.removeEventListener("change", sync);
+				showcase.classList.remove("is-enhanced");
+			});
+		}
+		return () => {
+			for (const cleanup of cleanups) cleanup();
 		};
 	}, [html]);
 

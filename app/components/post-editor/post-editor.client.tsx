@@ -29,6 +29,7 @@ import {
 import { AudioView, VideoEmbedView, VideoView } from "./media-views";
 import { addBlockBelow, blockAtHandle } from "./block-position";
 import { BlockMenu, CalloutView, TableToolbar, type BlockMenuTarget } from "./block-ui";
+import { ShowcaseStepView, ShowcaseView } from "./showcase-views";
 import { SlashCommand } from "./slash-command";
 // The editor renders math with KaTeX too; without its CSS the MathML fallback shows
 import "katex/dist/katex.min.css";
@@ -252,6 +253,8 @@ export default function PostEditor({
 					audio: withView(AudioView),
 					videoEmbed: withView(VideoEmbedView),
 					callout: withView(CalloutView),
+					showcase: withView(ShowcaseView),
+					showcaseStep: withView(ShowcaseStepView),
 				},
 			}),
 			Markdown,

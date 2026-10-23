@@ -74,6 +74,7 @@ app/lib/editor/extensions.ts Tiptap content schema shared by editor + server ren
 app/lib/editor/format.ts     Stored document format/version (Tiptap-free; used by schemas.ts)
 app/lib/editor/render.server.ts  JSON → HTML (static renderer, Shiki, KaTeX, media players, URL allowlist); renderPostHtml
 app/lib/editor/media-nodes.ts    Video / Audio / VideoEmbed nodes + MediaImage (width/height/GIF still)
+app/lib/editor/showcase-nodes.ts Showcase / ShowcaseStep (scrollytelling: step text + one image/video each)
 app/lib/media.ts             Upload rules: MIME → kind/ext/containers, size limits, magic-byte sniffing, key pattern
 app/lib/embeds.ts            YouTube/Vimeo URL parsing + player/watch URLs (shared by editor, API, renderer)
 app/lib/api-client.ts        apiRequest(): browser fetch wrapper for /api (network + HTTP errors as values)
@@ -92,7 +93,7 @@ app/lib/format.ts            UTC-pinned date formatting (hydration-safe)
 app/lib/slugify.ts           Title → slug helper (Unicode-aware; Latin diacritics folded)
 app/lib/data/*.server.ts     All D1 queries (Drizzle); media.server.ts finds unreferenced R2 images
 app/lib/theme.tsx            light/dark/system ThemeProvider (useSyncExternalStore) + pre-hydration script
-app/components/post-editor/  Notion-style block editor (Tiptap): slash menu, drag handle, bubble toolbar, media upload (paste/drop/pick), node views
+app/components/post-editor/  Notion-style block editor (Tiptap): slash menu, drag handle, bubble toolbar, media upload (paste/drop/pick), node views (incl. showcase-views)
 app/components/              SiteHeader (nav/menu), PostForm + ProjectForm (full-page editors), Field, DraftBanner, AdminShell (admin sidebar: docked + collapsible on md+, drawer on mobile), PostBody (server HTML + Mermaid/media/embeds/copy buttons), ImageLightbox (click-to-zoom <dialog>), forms, icons
 ```
 
@@ -264,6 +265,17 @@ read current values before writing production data.
    the migration (see `drizzle/0013_…`: `projects.updated_at`, slugs).
    Projects saved before per-type details existed have `details = {}`;
    `hasPricing()` keeps them from showing the default "Free".
+
+17. **Showcase = progressive enhancement.** The server HTML is a plain
+   stacked list (each step carries its own labelled image/video) plus an
+   `aria-hidden` stack of decorative copies; `PostBody` adds `.is-enhanced`,
+   and only then (≥1024px, `SHOWCASE_PINNED_QUERY` ↔ app.css) does the
+   media column pin and crossfade via an `IntersectionObserver` on a line
+   across the middle of the viewport. Videos autoplay muted only while
+   visible, pinned and without reduced motion. The block breaks out of the
+   reading column with negative `margin-inline` (never `transform`, and no
+   `overflow: hidden` on ancestors — both break `position: sticky`). Feeds
+   and phones get the steps in order.
 
 ## Ship checklist
 

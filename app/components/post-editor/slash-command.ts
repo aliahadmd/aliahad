@@ -153,6 +153,13 @@ function slashItems(options: SlashCommandOptions): SlashItem[] {
 			},
 		},
 		{
+			title: "Showcase",
+			description: "Steps of text beside pinned images or video",
+			keywords: ["scrollytelling", "steps", "sticky", "pinned", "story", "gallery", "features"],
+			glyph: "◧",
+			run: (editor, range) => block(editor, range).insertShowcase().run(),
+		},
+		{
 			title: "Code",
 			description: "Code block with syntax highlighting",
 			keywords: ["codeblock", "snippet", "pre", "```"],

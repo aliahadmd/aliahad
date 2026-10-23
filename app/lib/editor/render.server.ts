@@ -8,6 +8,7 @@ import { EMBED_PROVIDER_LABELS, embedWatchUrl, type EmbedProvider } from "../emb
 import { CALLOUT_LABELS, calloutTone } from "./block-nodes";
 import { parseStoredContent } from "./format";
 import { formatDuration } from "./media-nodes";
+import { showcaseMediaKind } from "./showcase-nodes";
 
 /**
  * Stored editor JSON → HTML, entirely on the server (no DOM, no editor), so
@@ -141,6 +142,27 @@ function aspectRatio(attrs: Record<string, unknown>): string {
 	return width && height ? ` style="aspect-ratio:${width}/${height}"` : "";
 }
 
+/**
+ * One step's media. `decorative` copies (the pinned column's stack) are
+ * hidden from assistive tech: each step also carries its own labelled copy.
+ */
+function showcaseMedia(attrs: Record<string, unknown>, decorative: boolean, absoluteOrigin?: string): string {
+	const src = safeUrl(attrs.src, absoluteOrigin);
+	if (!src) return "";
+	const alt = decorative ? "" : escapeHtml(String(attrs.alt ?? ""));
+	if (showcaseMediaKind(attrs.kind) === "video") {
+		const poster = safeUrl(attrs.poster, absoluteOrigin);
+		const posterAttr = poster ? ` poster="${escapeHtml(poster)}"` : "";
+		const label = alt ? ` aria-label="${alt}"` : "";
+		// Pinned copies autoplay muted while their step is active (PostBody);
+		// the in-step copy has controls
+		return decorative
+			? `<video src="${escapeHtml(src)}"${posterAttr}${dimensions(attrs)} muted loop playsinline preload="metadata" tabindex="-1"></video>`
+			: `<video src="${escapeHtml(src)}"${posterAttr}${dimensions(attrs)}${label} muted loop playsinline controls preload="metadata"></video>`;
+	}
+	return `<img src="${escapeHtml(src)}" alt="${alt}"${dimensions(attrs)} loading="lazy" decoding="async">`;
+}
+
 type RenderOptions = {
 	/** Feed mode: absolute URLs, no client-only enhancements, no CSS-dependent output. */
 	absoluteOrigin?: string;
@@ -245,6 +267,26 @@ export async function renderDocumentToHtml(
 						return `<blockquote><p><strong>${label}</strong></p>${join(children)}</blockquote>`;
 					}
 					return `<aside class="callout" data-tone="${tone}" role="note" aria-label="${label}"><span class="callout-icon" aria-hidden="true">${icon}</span><div class="callout-body">${join(children)}</div></aside>`;
+				},
+				showcase({ node, children }) {
+					if (feed) return join(children);
+					// The pinned column: one decorative copy per step, crossfaded by
+					// PostBody. Steps without media keep the previous step's media.
+					const stack: string[] = [];
+					node.forEach((step: { attrs: Record<string, unknown> }, _offset: number, index: number) => {
+						const media = showcaseMedia(step.attrs, true);
+						if (media) {
+							stack.push(`<div class="showcase-slide${stack.length === 0 ? " is-active" : ""}" data-step="${index}">${media}</div>`);
+						}
+					});
+					return `<section class="showcase" data-showcase><ol class="showcase-steps">${join(children)}</ol>${
+						stack.length > 0 ? `<div class="showcase-media not-prose" aria-hidden="true"><div class="showcase-frame">${stack.join("")}</div></div>` : ""
+					}</section>`;
+				},
+				showcaseStep({ node, children }) {
+					const media = showcaseMedia(node.attrs, false, options.absoluteOrigin);
+					if (feed) return `${media ? `<figure>${media}</figure>` : ""}${join(children)}`;
+					return `<li class="showcase-step">${media ? `<figure class="showcase-step-media not-prose">${media}</figure>` : ""}<div class="showcase-step-body">${join(children)}</div></li>`;
 				},
 				table({ children }) {
 					// Wide tables scroll inside their own box instead of the page

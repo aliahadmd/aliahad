@@ -198,6 +198,26 @@ async function buildMediaNode(file: File, onProgress: (fraction: number) => void
 	return { type: "audio", attrs: { src, title: baseName(file), duration } };
 }
 
+/** One image or video for a showcase step → the step's media attributes. */
+export async function uploadShowcaseMedia(
+	file: File,
+	onProgress: (fraction: number) => void,
+): Promise<Record<string, unknown>> {
+	const kind = mediaKindOf(file.type);
+	if (kind !== "image" && kind !== "video") {
+		throw new Error(`${file.name}: a showcase step takes an image or a video`);
+	}
+	const { attrs = {} } = await buildMediaNode(file, onProgress);
+	return {
+		kind,
+		src: attrs.src,
+		alt: kind === "image" ? attrs.alt : baseName(file),
+		poster: attrs.poster ?? null,
+		width: attrs.width ?? null,
+		height: attrs.height ?? null,
+	};
+}
+
 /**
  * Uploads files and inserts them at `pos` (or the selection), in order.
  * Shared by paste, drop and the "/" picker commands.
