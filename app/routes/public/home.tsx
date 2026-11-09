@@ -6,7 +6,6 @@ import { cloudflareContext } from "~/lib/context.server";
 import { listFeaturedPostSummaries, listPublishedPostSummaries } from "~/lib/data/posts.server";
 import { getDb } from "~/lib/db.server";
 import { findPublicLayoutData, usePublicLayoutData } from "~/lib/public-layout";
-import { PROJECT_GROUPS } from "~/lib/labels";
 import { canonicalTags } from "~/lib/seo";
 import { HOME_POST_LIMIT, HOME_PROJECT_LIMIT } from "~/lib/site";
 import type { ProjectSummary } from "../../../database/schema";
@@ -43,15 +42,14 @@ export function meta({ matches }: Route.MetaArgs) {
 }
 
 /**
- * Featured items of one kind, in manual order; until any are featured, the
+ * Featured projects in manual order; until any are featured, the
  * first few so the section never disappears (same rule as writing).
  */
-function homeProjects(projects: ProjectSummary[], kind: ProjectSummary["kind"]) {
-	const ofKind = projects.filter((project) => project.kind === kind);
-	const featured = ofKind.filter((project) => project.featured);
+function homeProjects(projects: ProjectSummary[]) {
+	const featured = projects.filter((project) => project.featured);
 	return featured.length > 0
 		? { items: featured, featured: true }
-		: { items: ofKind.slice(0, HOME_PROJECT_LIMIT), featured: false };
+		: { items: projects.slice(0, HOME_PROJECT_LIMIT), featured: false };
 }
 
 /** Separate, explicit link to a section's full archive (headings stay static). */
@@ -70,8 +68,9 @@ function SeeAllLink({ to, children }: { to: string; children: string }) {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-		const { posts, featured } = loaderData;
+	const { posts, featured } = loaderData;
 	const { settings, projects, origin } = usePublicLayoutData();
+	const { items: projectItems, featured: anyFeaturedProjects } = homeProjects(projects);
 	return (
 		<main>
 			{settings.avatarKey && (
@@ -123,19 +122,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 				</section>
 			)}
 
-			{PROJECT_GROUPS.map((group) => {
-				const { items, featured: anyFeatured } = homeProjects(projects, group.kind);
-				if (items.length === 0) return null;
-				return (
-					<section key={group.kind} className="mt-20">
-						<h2 className="editorial-label text-sm text-meta">
-							{anyFeatured ? group.featuredHeading : group.label}
-						</h2>
-						<ProjectList projects={items} className="mt-5" />
-						<SeeAllLink to={group.path}>{group.allLabel}</SeeAllLink>
-					</section>
-				);
-			})}
+			{projectItems.length > 0 && (
+				<section className="mt-20">
+					<h2 className="editorial-label text-sm text-meta">
+						{anyFeaturedProjects ? "Featured projects" : "Projects"}
+					</h2>
+					<ProjectList projects={projectItems} className="mt-5" />
+					<SeeAllLink to="/projects">All projects</SeeAllLink>
+				</section>
+			)}
 		</main>
 	);
 }

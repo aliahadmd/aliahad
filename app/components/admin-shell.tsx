@@ -46,12 +46,6 @@ const AboutIcon = (props: IconProps) => (
 		<path d="M4 21a8 8 0 0 1 16 0" />
 	</Icon>
 );
-const InquiriesIcon = (props: IconProps) => (
-	<Icon {...props}>
-		<rect x="3" y="5" width="18" height="14" rx="2" />
-		<path d="m3 7 9 6 9-6" />
-	</Icon>
-);
 const SettingsIcon = (props: IconProps) => (
 	<Icon {...props}>
 		<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
@@ -91,7 +85,6 @@ const NAV_ITEMS = [
 	// Posts lives at /admin but also owns /admin/posts/new and …/:id/edit
 	{ to: "/admin", label: "Posts", Icon: PostsIcon, also: "/admin/posts" },
 	{ to: "/admin/projects", label: "Projects", Icon: ProjectsIcon },
-	{ to: "/admin/inquiries", label: "Inquiries", Icon: InquiriesIcon, badge: "inquiries" as const },
 	{ to: "/admin/about", label: "About", Icon: AboutIcon },
 	{ to: "/admin/settings", label: "Settings", Icon: SettingsIcon },
 ];
@@ -130,12 +123,9 @@ function subscribeToStorage(onChange: () => void) {
  */
 export function AdminShell({
 	onLogout,
-	newInquiries,
 	children,
 }: {
 	onLogout: () => void;
-	/** Unhandled inquiries, shown as a count next to Inquiries */
-	newInquiries: number;
 	children: ReactNode;
 }) {
 	const { pathname } = useLocation();
@@ -224,7 +214,7 @@ export function AdminShell({
 				</div>
 
 				<nav className="flex flex-1 flex-col gap-0.5 px-3 py-2">
-					{NAV_ITEMS.map(({ to, label, Icon: NavIcon, also, badge }) => {
+					{NAV_ITEMS.map(({ to, label, Icon: NavIcon, also }) => {
 						const active = isSectionActive(pathname, to, also);
 						return (
 							<Link
@@ -239,13 +229,6 @@ export function AdminShell({
 							>
 								<NavIcon />
 								{label}
-								{badge === "inquiries" && newInquiries > 0 && (
-									<span className="ml-auto rounded-full bg-orange-500 px-1.5 py-px text-[11px] font-semibold leading-4 text-white">
-										<span className="sr-only">, </span>
-										{newInquiries}
-										<span className="sr-only"> new</span>
-									</span>
-								)}
 							</Link>
 						);
 					})}

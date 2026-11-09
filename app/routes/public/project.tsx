@@ -7,38 +7,23 @@ import { cloudflareContext } from "~/lib/context.server";
 import { getProjectBySlug, getPublishedProject } from "~/lib/data/projects.server";
 import { getDb } from "~/lib/db.server";
 import { renderPostHtml } from "~/lib/editor/render.server";
-import { formatDate } from "~/lib/format";
 import { PROJECT_ACTION_LABELS } from "~/lib/labels";
-import {
-	AVAILABILITY_LABELS,
-	formatPrice,
-	hasPricing,
-	PLATFORM_LABELS,
-	PRICED_MODELS,
-	productDetails,
-	workDetails,
-} from "~/lib/project-details";
-import { projectGroup, projectPath } from "~/lib/project-groups";
+import { projectDetails } from "~/lib/project-details";
+import { projectPath } from "~/lib/project-groups";
 import { findPublicLayoutData, usePublicLayoutData } from "~/lib/public-layout";
 import { canonicalTags } from "~/lib/seo";
 import { isAuthenticated } from "~/lib/session.server";
 import { primaryButtonClass } from "~/lib/styles";
-import type { ProjectKind, ProjectSummary } from "../../../database/schema";
-
-/** One module serves /products/:slug and /work/:slug (see app/routes.ts). */
-function kindFromUrl(url: string): ProjectKind {
-	return new URL(url).pathname.startsWith(projectGroup("product").path) ? "product" : "work";
-}
+import type { ProjectSummary } from "../../../database/schema";
 
 export async function loader({ context, params, request }: Route.LoaderArgs) {
 	const { env } = context.get(cloudflareContext);
 	const db = getDb(env);
-	const kind = kindFromUrl(request.url);
 	// Drafts are visible to the signed-in admin only (the editor's "Preview");
 	// the session is checked only when no published project matches
 	const project =
-		(await getPublishedProject(db, kind, params.slug)) ??
-		((await isAuthenticated(request, env)) ? await getProjectBySlug(db, kind, params.slug) : null);
+		(await getPublishedProject(db, params.slug)) ??
+		((await isAuthenticated(request, env)) ? await getProjectBySlug(db, params.slug) : null);
 	if (!project) {
 		throw data("Not found", { status: 404 });
 	}
@@ -61,48 +46,17 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
 
 type DetailProject = Route.ComponentProps["loaderData"]["project"];
 
-/** schema.org description for search engines (SoftwareApplication / CreativeWork). */
+/** schema.org description for search engines (CreativeWork). */
 function structuredData(project: DetailProject, url: string, image: string | null, author: string) {
-	const base = {
+	return {
 		"@context": "https://schema.org",
+		"@type": "CreativeWork",
 		name: project.name,
 		description: project.tagline || undefined,
 		url,
 		image: image ?? undefined,
 		keywords: project.tags.length > 0 ? project.tags.join(", ") : undefined,
 		author: author ? { "@type": "Person", name: author } : undefined,
-	};
-	if (project.kind === "work") {
-		return { ...base, "@type": "CreativeWork" };
-	}
-	const details = productDetails(project.details);
-	const known = hasPricing(project.details);
-	const free = known && (details.pricingModel === "free" || details.pricingModel === "open-source");
-	const priced = known && PRICED_MODELS.has(details.pricingModel) && details.priceCents !== null;
-	return {
-		...base,
-		"@type": "SoftwareApplication",
-		applicationCategory: "BusinessApplication",
-		operatingSystem:
-			details.platforms.length > 0
-				? details.platforms.map((platform) => PLATFORM_LABELS[platform]).join(", ")
-				: undefined,
-		softwareVersion: details.version ?? undefined,
-		datePublished: details.releaseDate ?? undefined,
-		// "Contact for pricing" publishes no offer rather than a made-up price
-		offers:
-			free || priced
-				? {
-						"@type": "Offer",
-						price: free ? "0" : ((details.priceCents ?? 0) / 100).toFixed(2),
-						priceCurrency: details.currency,
-						availability:
-							details.availability === "coming-soon"
-								? "https://schema.org/PreOrder"
-								: "https://schema.org/InStock",
-						url,
-					}
-				: undefined,
 	};
 }
 
@@ -124,7 +78,7 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
 		{ name: "description", content: description },
 		{ property: "og:title", content: project.name },
 		{ property: "og:description", content: description },
-		{ property: "og:type", content: project.kind === "product" ? "product" : "website" },
+		{ property: "og:type", content: "website" },
 		...canonicalTags(origin, path),
 		{ "script:ld+json": structuredData(project, url, image, settings.displayName) },
 	];
@@ -140,24 +94,10 @@ const factLabelClass = "font-mono text-[11px] uppercase tracking-wide text-meta"
 
 function Facts({ project }: { project: DetailProject }) {
 	const facts: { label: string; value: string }[] = [];
-	if (project.kind === "product") {
-		const details = productDetails(project.details);
-		if (details.platforms.length > 0) {
-			facts.push({
-				label: "Platforms",
-				value: details.platforms.map((platform) => PLATFORM_LABELS[platform]).join(", "),
-			});
-		}
-		if (details.version) facts.push({ label: "Version", value: details.version });
-		if (details.releaseDate) {
-			facts.push({ label: "Released", value: formatDate(new Date(`${details.releaseDate}T00:00:00Z`)) });
-		}
-	} else {
-		const details = workDetails(project.details);
-		if (details.role) facts.push({ label: "Role", value: details.role });
-		if (details.client) facts.push({ label: "Client", value: details.client });
-		if (details.period) facts.push({ label: "Period", value: details.period });
-	}
+	const details = projectDetails(project.details);
+	if (details.role) facts.push({ label: "Role", value: details.role });
+	if (details.client) facts.push({ label: "Client", value: details.client });
+	if (details.period) facts.push({ label: "Period", value: details.period });
 	if (facts.length === 0) return null;
 	return (
 		<dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
@@ -171,20 +111,14 @@ function Facts({ project }: { project: DetailProject }) {
 	);
 }
 
-const secondaryButtonClass =
-	"inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-900";
-
-/** Main button, "Contact to buy", and (in the header) the secondary links. */
-function Actions({ project, withLinks = true }: { project: DetailProject; withLinks?: boolean }) {
-	const details = project.kind === "product" ? productDetails(project.details) : null;
-	const inquiries = details?.acceptsInquiries ?? false;
+/** Main button and secondary links in the header. */
+function Actions({ project }: { project: DetailProject }) {
 	const primary =
 		project.url && project.action
 			? { label: PROJECT_ACTION_LABELS[project.action], href: project.url }
 			: null;
-	const links = withLinks ? project.links : [];
-	if (!primary && !inquiries && links.length === 0) return null;
-	const contactHref = `/contact?product=${encodeURIComponent(project.slug)}`;
+	const links = project.links;
+	if (!primary && links.length === 0) return null;
 	return (
 		<div className="flex flex-wrap items-center gap-3">
 			{primary && (
@@ -197,14 +131,6 @@ function Actions({ project, withLinks = true }: { project: DetailProject; withLi
 					{primary.label}
 					<ArrowUpRightIcon className="h-3.5 w-3.5" />
 				</a>
-			)}
-			{inquiries && (
-				<Link
-					to={contactHref}
-					className={primary ? secondaryButtonClass : `${primaryButtonClass} px-4 py-2`}
-				>
-					{details?.pricingModel === "contact" ? "Contact to buy" : "Team & enterprise"}
-				</Link>
 			)}
 			{links.map((link) => (
 				<a
@@ -250,42 +176,17 @@ function Highlights({ project }: { project: DetailProject }) {
 	);
 }
 
-/**
- * Products repeat their buttons after the body, so a reader who scrolled
- * through the whole page doesn't have to scroll back up to act.
- */
-function ClosingActions({ project }: { project: DetailProject }) {
-	if (project.kind !== "product") return null;
-	const details = productDetails(project.details);
-	const hasButton = (project.url && project.action) || details.acceptsInquiries;
-	if (!hasButton) return null;
-	return (
-		<aside className="mt-14 flex flex-col gap-4 rounded-xl border border-neutral-200 p-6 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800">
-			<div>
-				<p className="editorial-heading text-lg text-neutral-900 dark:text-neutral-100">{project.name}</p>
-				{hasPricing(project.details) && (
-					<p className="mt-1 font-mono text-[11px] text-meta dark:text-neutral-400">{formatPrice(details)}</p>
-				)}
-			</div>
-			<Actions project={project} withLinks={false} />
-		</aside>
-	);
-}
-
-/** Previous/next published item of the same kind, in the archive's manual order. */
+/** Previous/next published project, in the archive's manual order. */
 function useNeighbours(project: DetailProject) {
 	const { projects } = usePublicLayoutData();
-	const siblings = projects.filter((candidate) => candidate.kind === project.kind);
-	const index = siblings.findIndex((candidate) => candidate.id === project.id);
+	const index = projects.findIndex((candidate) => candidate.id === project.id);
 	const at = (offset: number): ProjectSummary | null =>
-		index < 0 ? null : (siblings[index + offset] ?? null);
+		index < 0 ? null : (projects[index + offset] ?? null);
 	return { previous: at(-1), next: at(1) };
 }
 
 export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 	const { project, html, preview } = loaderData;
-	const group = projectGroup(project.kind);
-	const details = project.kind === "product" ? productDetails(project.details) : null;
 	const { previous, next } = useNeighbours(project);
 
 	return (
@@ -293,20 +194,6 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 			{preview && <PreviewBanner />}
 			<article>
 				<header>
-					{details && (
-						<div className="flex flex-wrap items-center gap-2">
-							{hasPricing(project.details) && (
-								<span className="rounded-full bg-neutral-200 px-2.5 py-0.5 font-mono text-[11px] text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
-									{formatPrice(details)}
-								</span>
-							)}
-							{details.availability !== "available" && (
-								<span className="rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-[11px] text-orange-700 dark:bg-orange-950 dark:text-orange-300">
-									{AVAILABILITY_LABELS[details.availability]}
-								</span>
-							)}
-						</div>
-					)}
 					<h1 className="editorial-heading mt-3 text-3xl md:text-4xl">{project.name}</h1>
 					{project.tagline && (
 						<p className="mt-3 text-[17px] italic text-secondary">
@@ -347,13 +234,11 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 						))}
 					</ul>
 				)}
-
-				<ClosingActions project={project} />
 			</article>
 
 			{(previous || next) && (
 				<nav
-					aria-label={`More ${group.label.toLowerCase()}`}
+					aria-label="More projects"
 					className="mt-20 grid grid-cols-2 gap-6 border-t border-neutral-200 pt-8 dark:border-neutral-800"
 				>
 					<div>

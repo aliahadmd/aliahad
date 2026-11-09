@@ -3,8 +3,6 @@ import type { Route } from "./+types/layout";
 import { AdminShell } from "~/components/admin-shell";
 import { apiRequest } from "~/lib/api-client";
 import { cloudflareContext } from "~/lib/context.server";
-import { countNewInquiries } from "~/lib/data/inquiries.server";
-import { getDb } from "~/lib/db.server";
 import { isAuthenticated } from "~/lib/session.server";
 
 export const middleware: Route.MiddlewareFunction[] = [
@@ -16,12 +14,7 @@ export const middleware: Route.MiddlewareFunction[] = [
 	},
 ];
 
-export async function loader({ context }: Route.LoaderArgs) {
-	const { env } = context.get(cloudflareContext);
-	return { newInquiries: await countNewInquiries(getDb(env)) };
-}
-
-export default function AdminLayout({ loaderData }: Route.ComponentProps) {
+export default function AdminLayout() {
 	const navigate = useNavigate();
 
 	async function logout() {
@@ -35,7 +28,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
 	}
 
 	return (
-		<AdminShell onLogout={logout} newInquiries={loaderData.newInquiries}>
+		<AdminShell onLogout={logout}>
 			<Outlet />
 		</AdminShell>
 	);

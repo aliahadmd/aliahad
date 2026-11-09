@@ -2,7 +2,7 @@ import { data, type MetaDescriptor } from "react-router";
 import type { Route } from "./+types/about";
 import { PostBody } from "~/components/post-body";
 import { PreviewBanner } from "~/components/preview-banner";
-import { ProjectGroups } from "~/components/project-groups";
+import { ProjectList } from "~/components/project-groups";
 import { ArrowUpRightIcon, SocialLinks } from "~/components/social-icons";
 import { cloudflareContext } from "~/lib/context.server";
 import { getAboutText, groupAboutEntries, listAboutEntries } from "~/lib/data/about.server";
@@ -153,7 +153,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
 					<h2 className="editorial-label text-sm text-meta">
 						Projects
 					</h2>
-					<ProjectGroups projects={projects} />
+					<ProjectList projects={projects} className="mt-5" />
 				</section>
 			)}
 

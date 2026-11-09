@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { Highlight, ProjectDetails, ProjectLink } from "../app/lib/project-details";
 
 export const posts = sqliteTable("posts", {
@@ -29,41 +29,24 @@ export const posts = sqliteTable("posts", {
 	featured: integer("featured", { mode: "boolean" }).notNull().default(false),
 });
 
-export const PROJECT_KINDS = ["product", "work"] as const;
-export type ProjectKind = (typeof PROJECT_KINDS)[number];
-
-export const PROJECT_ACTIONS = [
-	"view",
-	"demo",
-	"case-study",
-	"buy",
-	"subscribe",
-	"download",
-] as const;
+export const PROJECT_ACTIONS = ["view", "demo", "case-study"] as const;
 export type ProjectAction = (typeof PROJECT_ACTIONS)[number];
-
-/** Which call-to-action verbs each project kind may use. */
-export const PROJECT_ACTIONS_BY_KIND = {
-	product: ["buy", "subscribe", "download"],
-	work: ["view", "demo", "case-study"],
-} as const satisfies Record<ProjectKind, readonly ProjectAction[]>;
 
 export const PROJECT_STATUSES = ["draft", "published"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 export const projects = sqliteTable("projects", {
 	id: integer("id").primaryKey({ autoIncrement: true }),
-	// Detail page lives at /products/<slug> or /work/<slug>
-	slug: text("slug").notNull().default(""),
+	// Detail page lives at /projects/<slug>
+	slug: text("slug").notNull().default("").unique(),
 	name: text("name").notNull(),
 	tagline: text("tagline").notNull().default(""),
 	// Primary call-to-action destination (external); null = no button
 	url: text("url"),
-	kind: text("kind", { enum: PROJECT_KINDS }).notNull().default("work"),
 	action: text("action", { enum: PROJECT_ACTIONS }),
 	status: text("status", { enum: PROJECT_STATUSES }).notNull().default("draft"),
 	sortOrder: integer("sort_order").notNull().default(0),
-	// Shown on the home page (when published); the rest live on /products, /work
+	// Shown on the home page (when published); the rest live on /projects
 	featured: integer("featured", { mode: "boolean" }).notNull().default(false),
 	// R2 key of the cover image (hero, link previews)
 	coverKey: text("cover_key"),
@@ -73,37 +56,13 @@ export const projects = sqliteTable("projects", {
 	tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default([]),
 	links: text("links", { mode: "json" }).$type<ProjectLink[]>().notNull().default([]),
 	highlights: text("highlights", { mode: "json" }).$type<Highlight[]>().notNull().default([]),
-	// Kind-specific fields (~/lib/project-details): pricing for products,
-	// role/period/client for work
+	// Project metadata (~/lib/project-details): role, period, client
 	details: text("details", { mode: "json" }).$type<ProjectDetails>().notNull().default({}),
 	// Constant DB default (SQLite can't ALTER-add a computed one); every
 	// write sets it explicitly
 	updatedAt: integer("updated_at", { mode: "timestamp" })
 		.notNull()
 		.default(sql`0`),
-}, (table) => [uniqueIndex("projects_kind_slug_unique").on(table.kind, table.slug)]);
-
-export const INQUIRY_STATUSES = ["new", "replied", "archived"] as const;
-export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
-
-/** "Contact to buy" / general contact messages (public form → admin inbox). */
-export const inquiries = sqliteTable("inquiries", {
-	id: integer("id").primaryKey({ autoIncrement: true }),
-	name: text("name").notNull(),
-	email: text("email").notNull(),
-	company: text("company"),
-	// Free-text range like "11–50"; optional
-	teamSize: text("team_size"),
-	message: text("message").notNull(),
-	// The product asked about (kept as a snapshot name in case it's deleted)
-	projectId: integer("project_id").references(() => projects.id, { onDelete: "set null" }),
-	projectName: text("project_name"),
-	status: text("status", { enum: INQUIRY_STATUSES }).notNull().default("new"),
-	// HMAC of the sender IP (abuse tracing without storing the address)
-	ipHash: text("ip_hash"),
-	createdAt: integer("created_at", { mode: "timestamp" })
-		.notNull()
-		.$defaultFn(() => new Date()),
 });
 
 export const settings = sqliteTable("settings", {
@@ -188,7 +147,6 @@ export type Post = typeof posts.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 /** A project without its page body or lists: what rows, menus and the public layout carry. */
 export type ProjectSummary = Omit<Project, "content" | "contentJson" | "tags" | "links" | "highlights">;
-export type Inquiry = typeof inquiries.$inferSelect;
 export type Settings = typeof settings.$inferSelect;
 /**
  * The profile part of settings: what the public layout loads on every page.

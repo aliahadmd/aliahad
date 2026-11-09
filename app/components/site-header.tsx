@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import type { SiteSettings } from "../../database/schema";
-import { PROJECT_GROUPS } from "~/lib/labels";
 import { SocialLinks } from "./social-icons";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -50,8 +49,7 @@ const menuLinkClass =
 const SECTIONS: { label: string; href: string }[] = [
 	{ label: "About", href: "/about" },
 	{ label: "Writing", href: "/writing" },
-	...PROJECT_GROUPS.map(({ label, path }) => ({ label, href: path })),
-	{ label: "Contact", href: "/contact" },
+	{ label: "Projects", href: "/projects" },
 ];
 
 function isSectionActive(pathname: string, href: string): boolean {

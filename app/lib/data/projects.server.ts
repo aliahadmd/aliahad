@@ -1,10 +1,9 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { projects, type Project, type ProjectKind, type ProjectSummary } from "../../../database/schema";
+import { projects, type Project, type ProjectSummary } from "../../../database/schema";
 import type { Db } from "../db.server";
-import { PRICED_MODELS, type ProjectDetails } from "../project-details";
 import type { ProjectInput } from "../schemas";
 
-const projectOrder = [asc(projects.kind), asc(projects.sortOrder), asc(projects.id)] as const;
+const projectOrder = [asc(projects.sortOrder), asc(projects.id)] as const;
 
 /**
  * What lists need (rows, menus, the public layout loaded on every page):
@@ -16,7 +15,6 @@ const projectSummaryColumns = {
 	name: projects.name,
 	tagline: projects.tagline,
 	url: projects.url,
-	kind: projects.kind,
 	action: projects.action,
 	status: projects.status,
 	sortOrder: projects.sortOrder,
@@ -44,52 +42,40 @@ export async function getProjectById(db: Db, id: number): Promise<Project | null
 }
 
 /** Any status: the admin's draft preview (callers check the session). */
-export async function getProjectBySlug(db: Db, kind: ProjectKind, slug: string): Promise<Project | null> {
+export async function getProjectBySlug(db: Db, slug: string): Promise<Project | null> {
 	const [row] = await db
 		.select()
 		.from(projects)
-		.where(and(eq(projects.kind, kind), eq(projects.slug, slug)))
+		.where(eq(projects.slug, slug))
 		.limit(1);
 	return row ?? null;
 }
 
-export async function getPublishedProject(db: Db, kind: ProjectKind, slug: string): Promise<Project | null> {
+export async function getPublishedProject(db: Db, slug: string): Promise<Project | null> {
 	const [row] = await db
 		.select()
 		.from(projects)
-		.where(and(eq(projects.kind, kind), eq(projects.slug, slug), eq(projects.status, "published")))
+		.where(and(eq(projects.slug, slug), eq(projects.status, "published")))
 		.limit(1);
 	return row ?? null;
 }
 
-/** Form/API shape → columns: only the active kind's details are stored, normalized. */
-function projectColumns({ product, work, contentJson, ...input }: ProjectInput) {
-	let details: ProjectDetails;
-	if (input.kind === "product") {
-		const priced = PRICED_MODELS.has(product.pricingModel);
-		details = {
-			...product,
-			priceCents: priced ? product.priceCents : null,
-			billingPeriod: product.pricingModel === "subscription" ? product.billingPeriod : null,
-		};
-	} else {
-		details = work;
-	}
-	return { ...input, details, contentJson: JSON.stringify(contentJson), updatedAt: new Date() };
+/** Form/API shape → columns. */
+function projectColumns({ contentJson, ...input }: ProjectInput) {
+	return { ...input, contentJson: JSON.stringify(contentJson), updatedAt: new Date() };
 }
 
-async function nextSortOrder(db: Db, kind: ProjectKind): Promise<number> {
+async function nextSortOrder(db: Db): Promise<number> {
 	const [{ maxOrder }] = await db
 		.select({ maxOrder: sql<number>`COALESCE(MAX(${projects.sortOrder}), -1)` })
-		.from(projects)
-		.where(eq(projects.kind, kind));
+		.from(projects);
 	return maxOrder + 1;
 }
 
 export async function createProject(db: Db, input: ProjectInput): Promise<Project> {
 	const [created] = await db
 		.insert(projects)
-		.values({ ...projectColumns(input), sortOrder: await nextSortOrder(db, input.kind) })
+		.values({ ...projectColumns(input), sortOrder: await nextSortOrder(db) })
 		.returning();
 	return created;
 }
@@ -97,11 +83,9 @@ export async function createProject(db: Db, input: ProjectInput): Promise<Projec
 export async function updateProject(db: Db, id: number, input: ProjectInput): Promise<Project | null> {
 	const existing = await getProjectById(db, id);
 	if (!existing) return null;
-	// Moving to the other kind appends it there instead of keeping a stale position
-	const sortOrder = existing.kind === input.kind ? existing.sortOrder : await nextSortOrder(db, input.kind);
 	const [updated] = await db
 		.update(projects)
-		.set({ ...projectColumns(input), sortOrder })
+		.set(projectColumns(input))
 		.where(eq(projects.id, id))
 		.returning();
 	return updated ?? null;
@@ -123,17 +107,16 @@ export async function deleteProject(db: Db, id: number): Promise<boolean> {
 }
 
 /**
- * Reorders projects within one kind: index in `ids` becomes sortOrder.
- * Returns false (and changes nothing) unless `ids` are distinct, all exist,
- * and all share the same kind.
+ * Reorders projects: index in `ids` becomes sortOrder.
+ * Returns false (and changes nothing) unless `ids` are distinct and all exist.
  */
 export async function reorderProjects(db: Db, ids: number[]): Promise<boolean> {
 	if (new Set(ids).size !== ids.length) return false;
 	const rows = await db
-		.select({ kind: projects.kind })
+		.select({ id: projects.id })
 		.from(projects)
 		.where(inArray(projects.id, ids));
-	if (rows.length !== ids.length || new Set(rows.map((row) => row.kind)).size !== 1) {
+	if (rows.length !== ids.length) {
 		return false;
 	}
 	const updates = ids.map((id, index) =>

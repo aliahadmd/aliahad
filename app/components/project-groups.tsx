@@ -1,19 +1,10 @@
 import { Link } from "react-router";
 import type { ProjectSummary } from "../../database/schema";
-import { PROJECT_GROUPS } from "~/lib/labels";
-import { formatPriceShort, hasPricing, productDetails, workDetails } from "~/lib/project-details";
+import { projectDetails } from "~/lib/project-details";
 import { projectPath } from "~/lib/project-groups";
 
-/** Right-hand fact on a row: the price for products, the period for work. */
-function rowFact(project: ProjectSummary): string | null {
-	if (project.kind === "product") {
-		return hasPricing(project.details) ? formatPriceShort(productDetails(project.details)) : null;
-	}
-	return workDetails(project.details).period;
-}
-
 function ProjectRow({ project }: { project: ProjectSummary }) {
-	const fact = rowFact(project);
+	const fact = projectDetails(project.details).period;
 	return (
 		<Link to={projectPath(project)} className="group flex items-baseline justify-between gap-4">
 			<span className="min-w-0 text-base">
@@ -43,25 +34,5 @@ export function ProjectList({ projects, className }: { projects: ProjectSummary[
 				</li>
 			))}
 		</ul>
-	);
-}
-
-/** Every published project, grouped by kind under small subheadings (About page). */
-export function ProjectGroups({ projects }: { projects: ProjectSummary[] }) {
-	return (
-		<div className="mt-5 space-y-9">
-			{PROJECT_GROUPS.map(({ kind, label }) => {
-				const groupProjects = projects.filter((project) => project.kind === kind);
-				if (groupProjects.length === 0) return null;
-				return (
-					<div key={kind}>
-						<h3 className="font-mono text-[11px] text-meta">
-							{label}
-						</h3>
-						<ProjectList projects={groupProjects} className="mt-4" />
-					</div>
-				);
-			})}
-		</div>
 	);
 }

@@ -6,7 +6,6 @@ import {
 import { listPublishedProjects } from "../app/lib/data/projects.server";
 import { getSettings } from "../app/lib/data/settings.server";
 import { getDb } from "../app/lib/db.server";
-import { PROJECT_GROUPS } from "../app/lib/labels";
 import { projectPath } from "../app/lib/project-groups";
 import { FEED_POST_LIMIT } from "../app/lib/site";
 import { renderRssFeed } from "./feed";
@@ -47,8 +46,7 @@ seoRoutes.get("/sitemap.xml", async (c) => {
 		`<url><loc>${origin}/</loc></url>`,
 		`<url><loc>${origin}/about</loc></url>`,
 		`<url><loc>${origin}/writing</loc></url>`,
-		...PROJECT_GROUPS.map(({ path }) => `<url><loc>${origin}${path}</loc></url>`),
-		`<url><loc>${origin}/contact</loc></url>`,
+		`<url><loc>${origin}/projects</loc></url>`,
 		// Slugs are Unicode; percent-encoding makes them both a
 		// valid URL and XML-safe
 		...posts.map(

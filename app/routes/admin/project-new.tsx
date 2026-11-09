@@ -1,21 +1,18 @@
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 import { ProjectForm } from "~/components/project-form";
 import { newProjectValues } from "~/lib/project-form-values";
 import { apiRequest } from "~/lib/api-client";
 import type { ProjectInput } from "~/lib/schemas";
 import { removeStorage } from "~/lib/storage";
-import type { ProjectKind } from "../../../database/schema";
 
 export function meta() {
 	return [{ title: "New project — Admin" }];
 }
 
+const DRAFT_KEY = "project-draft:new";
+
 export default function ProjectNew() {
 	const navigate = useNavigate();
-	const [searchParams] = useSearchParams();
-	// The type is picked on the Projects page ("New product" / "New work")
-	const kind: ProjectKind = searchParams.get("kind") === "product" ? "product" : "work";
-	const draftKey = `project-draft:new-${kind}`;
 
 	async function create(input: ProjectInput) {
 		const result = await apiRequest<{ id: number }>("/api/admin/projects", {
@@ -26,23 +23,19 @@ export default function ProjectNew() {
 			return result.status === 409 ? { field: "slug" as const, error: result.error } : { error: result.error };
 		}
 		// The project exists now; its edits autosave under its own key from here on
-		removeStorage(draftKey);
+		removeStorage(DRAFT_KEY);
 		navigate(`/admin/projects/${result.data.id}/edit`, { replace: true });
 		return undefined;
 	}
 
 	return (
 		<main>
-			<h1 className="text-sm text-meta">
-				New {kind === "product" ? "product" : "work"}
-			</h1>
+			<h1 className="text-sm text-meta">New project</h1>
 			<div className="mt-6">
 				<ProjectForm
-					key={kind}
 					autoSlug
-					confirmKindChange={false}
-					draftKey={draftKey}
-					defaultValues={newProjectValues(kind)}
+					draftKey={DRAFT_KEY}
+					defaultValues={newProjectValues()}
 					submitLabel="Create"
 					onSubmit={create}
 				/>

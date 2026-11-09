@@ -59,14 +59,14 @@ Cloudflare Email Service. Production secret: `SESSION_SECRET`.
 
 ```
 workers/app.ts               Worker entry: canonical-host redirect → Hono → RR fallthrough (+ security headers)
-workers/api/                 Hono routes (auth, likes, contact, admin-* incl. inquiries, images + media multipart uploads, embeds resolver) + requireAdmin + rateLimit; errors.ts (unique-constraint check)
+workers/api/                 Hono routes (auth, likes, admin-*, images + media multipart uploads, embeds resolver) + requireAdmin + rateLimit; errors.ts (unique-constraint check)
 workers/seo.ts               robots.txt + sitemap.xml + feed.xml (RSS) + favicon.ico redirect
 workers/feed.tsx             RSS renderer (renderPostHtml with absolute URLs + feed-safe fallbacks)
-database/schema.ts           Drizzle schema (posts, post_likes, projects, inquiries, settings, about_entries, auth_challenges, admin_sessions)
+database/schema.ts           Drizzle schema (posts, post_likes, projects, settings, about_entries, auth_challenges, admin_sessions)
 drizzle/                     Generated + custom seed migrations (committed)
 app/routes.ts                Route config (public layout + admin layout)
-app/routes/public/           home, about, writing, post, products + work (archives), project (one module for /products/:slug + /work/:slug), contact (+ layout with SiteHeader)
-app/routes/admin/            login, layout (auth middleware + new-inquiry count), dashboard, post-new/edit, projects (list), project-new/edit, inquiries, about (intro card + entries), about-intro (full-page intro editor), settings
+app/routes/public/           home, about, writing, post, projects (archive), project (/projects/:slug) (+ layout with SiteHeader)
+app/routes/admin/            login, layout (auth middleware), dashboard, post-new/edit, projects (list), project-new/edit, about (intro card + entries), about-intro (full-page intro editor), settings
 app/lib/db.server.ts         Drizzle client factory (getDb(env))
 app/lib/context.server.ts    cloudflareContext (env + ctx for loaders)
 app/lib/session.server.ts    Signed session cookie backed by admin_sessions + OTP hashing; shared by Hono AND RR middleware
@@ -80,11 +80,10 @@ app/lib/embeds.ts            YouTube/Vimeo URL parsing + player/watch URLs (shar
 app/lib/api-client.ts        apiRequest(): browser fetch wrapper for /api (network + HTTP errors as values)
 app/lib/public-layout.ts     usePublicLayoutData()/findPublicLayoutData(): settings+projects+origin loaded once by the public layout
 app/lib/site.ts              Site constants (locale, list limits, notice timing)
-app/lib/labels.ts            Display labels shared by public + admin (project actions, PROJECT_GROUPS = kind/label/path, about sections)
-app/lib/project-groups.ts    projectGroup()/projectGroupMeta()/projectPath() (archive + detail page URLs)
-app/lib/project-details.ts   Per-type project fields (product pricing/platforms/…, work role/period/client), limits, formatPrice()
+app/lib/labels.ts            Display labels shared by public + admin (project actions, about sections)
+app/lib/project-groups.ts    projectPath() (/projects/:slug detail page URLs)
+app/lib/project-details.ts   Project metadata fields (role/period/client), highlights, links, and limits
 app/lib/project-form-values.ts  Stored project ↔ ProjectForm values
-app/lib/contact.server.ts    Signed render-time token for the contact form (min fill time, max age)
 app/lib/use-form-guards.ts   Full-page editor hooks: leave guard, ⌘S, saved notice, local draft autosave
 app/lib/seo.ts               canonical + og:url meta tags
 app/lib/storage.ts           localStorage helpers that never throw
@@ -101,28 +100,17 @@ Content model: `posts` (slug, `content_json` document + derived markdown
 `content`, draft/published, likes, `featured` →
 listed on the home page; falls back to the latest posts when none are), `post_likes`
 (one row per post + HMAC'd visitor IP; dedupes likes), `projects`
-(product/work kind, slug unique per kind → page at `/products/<slug>` or
-`/work/<slug>`, name, tagline, optional external URL + action, cover, body
-document like posts, JSON `tags`/`links`/`highlights` and per-type `details`
-(`~/lib/project-details`: product pricing in cents + currency, platforms,
-availability, inquiries on/off; work role/period/client), draft/published,
+(slug unique → page at `/projects/<slug>`, name, tagline, optional external URL + action, cover, body
+document like posts, JSON `tags`/`links`/`highlights` and `details`
+(`~/lib/project-details`: role/period/client), draft/published,
 manual order, `featured` → on the home page; every published item is listed
-on `/products` or `/work`), `inquiries` (contact-form messages, optionally
-about a product; status new/replied/archived), `settings` (single row, id=1: profile, avatar
+on `/projects`), `settings` (single row, id=1: profile, avatar
 R2 key, social URLs, contact email, long-form about markdown), `about_entries`
 (section: work/education/skills/awards/languages), `settings.about_json` (the
 About intro as a block-editor document, like posts; unpublished edits live in
 `about_draft_json` until published), `auth_challenges` (hashed
 one-time admin login codes, kept 24h so the hourly send cap can count them),
 `admin_sessions` (one row per login; logout revokes it).
-
-Contact flow: `/contact` (optionally `?product=<slug>` from a product's
-"Contact to buy") posts to `/api/contact`: per-IP `CONTACT_RATE_LIMITER`,
-honeypot `website` + a signed render-time token (too fast → silently
-dropped, stale → 400), stored in `inquiries`, then one email to
-`ADMIN_EMAIL` with Reply-To = the visitor (via `waitUntil`; the row is the
-record if mail fails). Visitors are never emailed. Admin → Inquiries lists
-them (sidebar badge = count of `new`).
 
 ## Database workflow
 
@@ -276,8 +264,6 @@ read current values before writing production data.
 16. **SQLite can't `ALTER TABLE … ADD` a column with a computed default**
    (`unixepoch()`): use a constant default in `schema.ts` and backfill in
    the migration (see `drizzle/0013_…`: `projects.updated_at`, slugs).
-   Projects saved before per-type details existed have `details = {}`;
-   `hasPricing()` keeps them from showing the default "Free".
 
 17. **Showcase = progressive enhancement.** The server HTML is a plain
    stacked list (each step carries its own labelled image/video) plus an
@@ -317,8 +303,7 @@ read current values before writing production data.
 `wrangler.jsonc`: D1 binding `DB` (`aliahaddotcom-db`, `migrations_dir:
 "drizzle"`), R2 binding `STORAGE` (`aliahaddotcom-storage`), Email Service
 binding `EMAIL`, rate limiters `AUTH_RATE_LIMITER` (10/min per IP on
-request/verify-code), `LIKE_RATE_LIMITER` (30/min per IP) and
-`CONTACT_RATE_LIMITER` (5/min per IP on the contact form),
+request/verify-code) and `LIKE_RATE_LIMITER` (30/min per IP),
 `ADMIN_EMAIL=ali@aliahad.com`, `AUTH_EMAIL_FROM=noreply@noreply.aliahad.com`,
 `CANONICAL_ORIGIN=https://aliahad.com` (other `www.` host redirects there),
 `nodejs_compat`, observability on. Secret: `SESSION_SECRET` (local value in

@@ -78,7 +78,6 @@ export default function ProjectEdit({ loaderData }: Route.ComponentProps) {
 					draftKey={`project-draft:${project.id}`}
 					serverUpdatedAt={project.updatedAt.getTime()}
 					autoSlug={false}
-					confirmKindChange
 					defaultValues={projectFormValues(project)}
 					submitLabel="Save changes"
 					onSubmit={save}

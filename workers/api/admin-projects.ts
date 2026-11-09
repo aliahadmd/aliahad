@@ -13,7 +13,7 @@ import { featuredToggleSchema, projectInputSchema, reorderSchema } from "../../a
 
 export const adminProjectRoutes = new Hono<{ Bindings: Env }>();
 
-const SLUG_TAKEN = { error: "That slug is already used by another project of this type" } as const;
+const SLUG_TAKEN = { error: "That slug is already used by another project" } as const;
 
 adminProjectRoutes.post("/", zValidator("json", projectInputSchema), async (c) => {
 	try {
@@ -28,7 +28,7 @@ adminProjectRoutes.post("/", zValidator("json", projectInputSchema), async (c) =
 // Must be registered before "/:id" so "reorder" is not captured as an id
 adminProjectRoutes.put("/reorder", zValidator("json", reorderSchema), async (c) => {
 	if (!(await reorderProjects(getDb(c.env), c.req.valid("json").ids))) {
-		return c.json({ error: "ids must be distinct projects of one kind" }, 400);
+		return c.json({ error: "ids must be distinct existing projects" }, 400);
 	}
 	return c.json({ ok: true });
 });

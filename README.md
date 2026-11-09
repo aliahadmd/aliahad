@@ -70,7 +70,7 @@ pnpm run deploy
 
 - **posts** — slug (Unicode-friendly), title, markdown content, excerpt, draft/published, publish date, like count
 - **post_likes** — one like per post per visitor (keyed by an HMAC of the IP, never the raw address)
-- **projects** — name, tagline, optional external URL + call-to-action, product/work kind, draft/published, manual sort order
+- **projects** — slug, name, tagline, optional external URL + call-to-action, role/client/period, highlights, links, tags, cover image, body document, draft/published, manual sort order
 - **settings** — single row: display name, bio, long-form about markdown, avatar (R2 key), X/YouTube/GitHub/WhatsApp/Facebook links, contact email
 - **about_entries** — resume-style entries grouped by section (work, education, skills, awards, languages)
 - **auth_challenges** — hashed one-time codes for the admin login

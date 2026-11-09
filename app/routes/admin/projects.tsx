@@ -7,8 +7,7 @@ import { apiRequest } from "~/lib/api-client";
 import { cloudflareContext } from "~/lib/context.server";
 import { listAllProjects } from "~/lib/data/projects.server";
 import { getDb } from "~/lib/db.server";
-import { PROJECT_GROUPS } from "~/lib/labels";
-import { formatPriceShort, hasPricing, productDetails, workDetails } from "~/lib/project-details";
+import { projectDetails } from "~/lib/project-details";
 import { primaryButtonClass } from "~/lib/styles";
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -21,18 +20,12 @@ export function meta() {
 	return [{ title: "Projects — Admin" }];
 }
 
-/** Second line of a row: status plus the type's key fact. */
+/** Second line of a row: status plus role/period. */
 function rowDetails(project: ProjectSummary): string {
 	const parts: string[] = [project.status === "draft" ? "Draft" : "Published"];
-	if (project.kind === "product") {
-		const details = productDetails(project.details);
-		parts.push(hasPricing(project.details) ? formatPriceShort(details) : "Pricing not set");
-		if (details.acceptsInquiries) parts.push("Inquiries on");
-	} else {
-		const { role, period } = workDetails(project.details);
-		if (role) parts.push(role);
-		if (period) parts.push(period);
-	}
+	const { role, period } = projectDetails(project.details);
+	if (role) parts.push(role);
+	if (period) parts.push(period);
 	return parts.join(" · ");
 }
 
@@ -54,8 +47,8 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 		return undefined;
 	}
 
-	async function move(groupProjects: ProjectSummary[], index: number, direction: -1 | 1) {
-		const ids = groupProjects.map((project) => project.id);
+	async function move(index: number, direction: -1 | 1) {
+		const ids = projects.map((project) => project.id);
 		const target = index + direction;
 		if (target < 0 || target >= ids.length) return;
 		[ids[index], ids[target]] = [ids[target], ids[index]];
@@ -73,19 +66,14 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 		<main>
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<h1 className="text-lg font-bold">Projects</h1>
-				<div className="flex gap-2">
-					<Link to="/admin/projects/new?kind=product" className={`${primaryButtonClass} px-3 py-1.5`}>
-						New product
-					</Link>
-					<Link to="/admin/projects/new?kind=work" className={`${primaryButtonClass} px-3 py-1.5`}>
-						New work
-					</Link>
-				</div>
+				<Link to="/admin/projects/new" className={`${primaryButtonClass} px-3 py-1.5`}>
+					New project
+				</Link>
 			</div>
 
 			<p className="mt-2 text-xs text-meta">
-				Star items to feature them on the home page; every published item has its own page and is
-				listed on /products or /work.
+				Star projects to feature them on the home page; every published project has its own page and is
+				listed on /projects.
 			</p>
 
 			{listError && (
@@ -100,67 +88,56 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 			{projects.length === 0 ? (
 				<p className="mt-8 text-sm text-meta">No projects yet.</p>
 			) : (
-				<div className="mt-8 space-y-10">
-					{PROJECT_GROUPS.map(({ kind, label }) => {
-						const groupProjects = projects.filter((project) => project.kind === kind);
-						if (groupProjects.length === 0) return null;
-						return (
-							<section key={kind}>
-								<h2 className="text-sm text-meta">{label}</h2>
-								<ul className="mt-3 divide-y divide-neutral-200 dark:divide-neutral-800">
-									{groupProjects.map((project, index) => (
-										<li key={project.id} className="flex items-center justify-between gap-4 py-3">
-											<FeaturedStarButton
-												featured={project.featured}
-												itemName={project.name}
-												onToggle={() => toggleFeatured(project)}
-											/>
-											<Link to={`/admin/projects/${project.id}/edit`} className="group min-w-0 flex-1">
-												<p className="truncate text-sm">
-													<span className="font-medium text-neutral-900 group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
-														{project.name}
-													</span>
-													{project.tagline && (
-														<span className="ml-2 italic text-meta">{project.tagline}</span>
-													)}
-												</p>
-												<p className="mt-0.5 truncate font-mono text-xs text-meta">
-													{rowDetails(project)}
-												</p>
-											</Link>
-											<div className="flex shrink-0 items-center gap-2 text-sm">
-												<button
-													type="button"
-													onClick={() => move(groupProjects, index, -1)}
-													disabled={index === 0}
-													aria-label={`Move ${project.name} up`}
-													className={rowButtonClass}
-												>
-													↑
-												</button>
-												<button
-													type="button"
-													onClick={() => move(groupProjects, index, 1)}
-													disabled={index === groupProjects.length - 1}
-													aria-label={`Move ${project.name} down`}
-													className={rowButtonClass}
-												>
-													↓
-												</button>
-												<Link
-													to={`/admin/projects/${project.id}/edit`}
-													className="text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-												>
-													Edit
-												</Link>
-											</div>
-										</li>
-									))}
-								</ul>
-							</section>
-						);
-					})}
-				</div>
+				<ul className="mt-6 divide-y divide-neutral-200 dark:divide-neutral-800">
+					{projects.map((project, index) => (
+						<li key={project.id} className="flex items-center justify-between gap-4 py-3">
+							<FeaturedStarButton
+								featured={project.featured}
+								itemName={project.name}
+								onToggle={() => toggleFeatured(project)}
+							/>
+							<Link to={`/admin/projects/${project.id}/edit`} className="group min-w-0 flex-1">
+								<p className="truncate text-sm">
+									<span className="font-medium text-neutral-900 group-hover:text-neutral-500 dark:text-neutral-100 dark:group-hover:text-neutral-400">
+										{project.name}
+									</span>
+									{project.tagline && (
+										<span className="ml-2 italic text-meta">{project.tagline}</span>
+									)}
+								</p>
+								<p className="mt-0.5 truncate font-mono text-xs text-meta">
+									{rowDetails(project)}
+								</p>
+							</Link>
+							<div className="flex shrink-0 items-center gap-2 text-sm">
+								<button
+									type="button"
+									onClick={() => move(index, -1)}
+									disabled={index === 0}
+									aria-label={`Move ${project.name} up`}
+									className={rowButtonClass}
+								>
+									↑
+								</button>
+								<button
+									type="button"
+									onClick={() => move(index, 1)}
+									disabled={index === projects.length - 1}
+									aria-label={`Move ${project.name} down`}
+									className={rowButtonClass}
+								>
+									↓
+								</button>
+								<Link
+									to={`/admin/projects/${project.id}/edit`}
+									className="text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+								>
+									Edit
+								</Link>
+							</div>
+						</li>
+					))}
+				</ul>
 			)}
 		</main>
 	);

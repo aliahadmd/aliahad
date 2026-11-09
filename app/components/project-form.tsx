@@ -1,27 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PROJECT_ACTIONS_BY_KIND, type ProjectKind } from "../../database/schema";
+import { PROJECT_ACTIONS } from "../../database/schema";
 import { DraftBanner } from "~/components/draft-banner";
 import { PostEditor, type PostEditorHandle } from "~/components/post-editor";
 import { apiRequest } from "~/lib/api-client";
 import { PROJECT_ACTION_LABELS } from "~/lib/labels";
 import {
-	AVAILABILITY,
-	AVAILABILITY_LABELS,
-	BILLING_PERIODS,
 	MAX_HIGHLIGHT_LABEL,
 	MAX_HIGHLIGHT_VALUE,
 	MAX_HIGHLIGHTS,
 	MAX_LINKS,
-	PLATFORM_LABELS,
-	PLATFORMS,
-	PRICED_MODELS,
-	PRICING_LABELS,
-	PRICING_MODELS,
-	type Platform,
 } from "~/lib/project-details";
-import { projectGroup } from "~/lib/project-groups";
 import { projectInputSchema, type ProjectFormValues, type ProjectInput } from "~/lib/schemas";
 import { slugify } from "~/lib/slugify";
 import { removeStorage } from "~/lib/storage";
@@ -45,13 +35,11 @@ type ProjectFormProps = {
 	defaultValues: ProjectFormValues;
 	/** Auto-fill the slug from the name until the slug is edited manually (new projects). */
 	autoSlug: boolean;
-	/** Ask before switching type (existing projects: the URL and archive change). */
-	confirmKindChange: boolean;
 	submitLabel: string;
 	onSubmit: (input: ProjectInput) => Promise<ProjectSubmitResult>;
 	/** Resolves to an error message, or undefined once deleted. */
 	onDelete?: () => Promise<string | undefined>;
-	/** localStorage key for the autosaved local draft (project-draft:<id> / project-draft:new-<kind>) */
+	/** localStorage key for the autosaved local draft (project-draft:<id> / project-draft:new) */
 	draftKey: string;
 	/** When the server copy was last saved; older local drafts are ignored */
 	serverUpdatedAt?: number;
@@ -82,45 +70,6 @@ function PropertyRow({
 				{error && <p className={fieldErrorClass}>{error}</p>}
 			</div>
 		</div>
-	);
-}
-
-function centsToText(cents: number | null | undefined): string {
-	if (cents === null || cents === undefined) return "";
-	return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
-}
-
-/** "29.99" → 2999; "" → null; anything unparseable → NaN (rejected by the schema). */
-function textToCents(text: string): number | null {
-	const trimmed = text.trim();
-	if (!trimmed) return null;
-	return /^\d+(\.\d{1,2})?$/.test(trimmed) ? Math.round(Number(trimmed) * 100) : Number.NaN;
-}
-
-/** Amount typed in major units, stored in cents (keeps "29." while typing). */
-function PriceInput({
-	id,
-	value,
-	onChange,
-}: {
-	id: string;
-	value: number | null;
-	onChange: (cents: number | null) => void;
-}) {
-	const [text, setText] = useState(() => centsToText(value));
-	return (
-		<input
-			id={id}
-			type="text"
-			inputMode="decimal"
-			placeholder="29"
-			value={text}
-			onChange={(event) => {
-				setText(event.target.value);
-				onChange(textToCents(event.target.value));
-			}}
-			className={`${propertyInputClass} max-w-28`}
-		/>
 	);
 }
 
@@ -156,14 +105,13 @@ function TagsInput({
 }
 
 /**
- * Notion-style project page: name + tagline, a property list (URL, type,
- * button, the type's own fields, tags), cover, highlights, extra links, the
+ * Notion-style project page: name + tagline, a property list (URL, button,
+ * role, client, period, tags, featured), cover, highlights, extra links, the
  * block editor body, and a sticky save bar. Mirrors PostForm.
  */
 export function ProjectForm({
 	defaultValues,
 	autoSlug,
-	confirmKindChange,
 	submitLabel,
 	onSubmit,
 	onDelete,
@@ -219,10 +167,7 @@ export function ProjectForm({
 		}
 	}, [slugEdited, name, setValue]);
 
-	const kind = useWatch({ control, name: "kind" });
-	const pricingModel = useWatch({ control, name: "product.pricingModel" });
 	const coverKey = useWatch({ control, name: "coverKey" });
-	const group = projectGroup(kind);
 
 	const [saved, setSaved] = useState(false);
 	const [deleting, setDeleting] = useState(false);
@@ -231,24 +176,6 @@ export function ProjectForm({
 	useLeaveGuard(isDirty && !isSubmitting && !deleting);
 	useSavedNotice(saved, useCallback(() => setSaved(false), []));
 	useSaveShortcut(formRef);
-
-	function changeKind(next: ProjectKind) {
-		if (next === kind) return;
-		if (
-			confirmKindChange &&
-			!confirm(
-				`Move this to ${projectGroup(next).label}? Its address becomes ${projectGroup(next).path}/… (the old link stops working), and only that type's details are kept when you save.`,
-			)
-		) {
-			return;
-		}
-		setValue("kind", next, { shouldDirty: true });
-		// Each type has its own buttons
-		const action = getValues("action");
-		if (action && !(PROJECT_ACTIONS_BY_KIND[next] as readonly string[]).includes(action)) {
-			setValue("action", "", { shouldDirty: true });
-		}
-	}
 
 	async function uploadCover(event: ChangeEvent<HTMLInputElement>) {
 		const input = event.target;
@@ -299,8 +226,7 @@ export function ProjectForm({
 		}
 	}
 
-	const productErrors = errors.product;
-	const workErrors = errors.work;
+	const detailErrors = errors.details;
 
 	return (
 		<form ref={formRef} onSubmit={submit} className="flex flex-col">
@@ -342,21 +268,9 @@ export function ProjectForm({
 			{errors.tagline && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.tagline.message}</p>}
 
 			<div className="mt-5 flex flex-col gap-1 border-b border-neutral-200 pb-5 dark:border-neutral-800">
-				<PropertyRow label="Type" htmlFor="project-kind">
-					<select
-						id="project-kind"
-						value={kind}
-						onChange={(event) => changeKind(event.target.value as ProjectKind)}
-						className={selectClass}
-					>
-						<option value="product">Product</option>
-						<option value="work">Selected work</option>
-					</select>
-				</PropertyRow>
-
 				<PropertyRow label="URL" htmlFor="project-slug" error={errors.slug?.message}>
 					<div className="flex items-center">
-						<span className="pl-2 font-mono text-xs text-meta">{group.path}/</span>
+						<span className="pl-2 font-mono text-xs text-meta">/projects/</span>
 						<input
 							id="project-slug"
 							type="text"
@@ -371,7 +285,7 @@ export function ProjectForm({
 					<div className="flex flex-col gap-1 sm:flex-row">
 						<select id="project-action" className={`${selectClass} sm:max-w-40`} {...register("action")}>
 							<option value="">No button</option>
-							{PROJECT_ACTIONS_BY_KIND[kind].map((action) => (
+							{PROJECT_ACTIONS.map((action) => (
 								<option key={action} value={action}>
 									{PROJECT_ACTION_LABELS[action]}
 								</option>
@@ -387,174 +301,33 @@ export function ProjectForm({
 					</div>
 				</PropertyRow>
 
-				{kind === "product" ? (
-					<>
-						<PropertyRow label="Pricing" htmlFor="project-pricing">
-							<select id="project-pricing" className={selectClass} {...register("product.pricingModel")}>
-								{PRICING_MODELS.map((model) => (
-									<option key={model} value={model}>
-										{PRICING_LABELS[model]}
-									</option>
-								))}
-							</select>
-						</PropertyRow>
-						{pricingModel && PRICED_MODELS.has(pricingModel) && (
-							<PropertyRow
-								label={pricingModel === "freemium" ? "Paid from" : "Price"}
-								htmlFor="project-price"
-								error={
-									productErrors?.priceCents?.message ??
-									productErrors?.currency?.message ??
-									productErrors?.billingPeriod?.message
-								}
-							>
-								<div className="flex flex-wrap items-center gap-1">
-									<Controller
-										control={control}
-										name="product.priceCents"
-										render={({ field }) => (
-											<PriceInput
-												key={seed.key}
-												id="project-price"
-												value={field.value}
-												onChange={field.onChange}
-											/>
-										)}
-									/>
-									<input
-										type="text"
-										aria-label="Currency"
-										maxLength={3}
-										className={`${propertyInputClass} max-w-16 font-mono text-xs uppercase`}
-										{...register("product.currency", {
-											setValueAs: (value: string) => value.toUpperCase(),
-										})}
-									/>
-									{pricingModel !== "one-time" && (
-										<select
-											aria-label="Billing period"
-											className={`${selectClass} max-w-32`}
-											{...register("product.billingPeriod", {
-												setValueAs: (value: string | null) => value || null,
-											})}
-										>
-											<option value="">{pricingModel === "subscription" ? "Per…" : "No period"}</option>
-											{BILLING_PERIODS.map((period) => (
-												<option key={period} value={period}>
-													per {period}
-												</option>
-											))}
-										</select>
-									)}
-								</div>
-							</PropertyRow>
-						)}
-						<PropertyRow label="Inquiries" htmlFor="project-inquiries" error={productErrors?.acceptsInquiries?.message}>
-							<label className="flex cursor-pointer items-center gap-2 px-2 py-1 text-sm text-neutral-600 dark:text-neutral-400">
-								<input
-									id="project-inquiries"
-									type="checkbox"
-									className="h-4 w-4 rounded border-neutral-300 accent-neutral-900 dark:border-neutral-700 dark:accent-neutral-100"
-									{...register("product.acceptsInquiries")}
-								/>
-								Show “Contact to buy” (team &amp; enterprise inquiries)
-							</label>
-						</PropertyRow>
-						<PropertyRow label="Platforms">
-							<Controller
-								control={control}
-								name="product.platforms"
-								render={({ field }) => (
-									<div className="flex flex-wrap gap-1.5 px-2 py-1">
-										{PLATFORMS.map((platform) => {
-											const selected = field.value.includes(platform);
-											return (
-												<button
-													key={platform}
-													type="button"
-													aria-pressed={selected}
-													onClick={() =>
-														field.onChange(
-															selected
-																? field.value.filter((value: Platform) => value !== platform)
-																: PLATFORMS.filter(
-																		(candidate) =>
-																			candidate === platform || field.value.includes(candidate),
-																	),
-														)
-													}
-													className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
-														selected
-															? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
-															: "border-neutral-300 text-meta hover:border-neutral-400 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-600"
-													}`}
-												>
-													{PLATFORM_LABELS[platform]}
-												</button>
-											);
-										})}
-									</div>
-								)}
-							/>
-						</PropertyRow>
-						<PropertyRow label="Availability" htmlFor="project-availability">
-							<select id="project-availability" className={selectClass} {...register("product.availability")}>
-								{AVAILABILITY.map((value) => (
-									<option key={value} value={value}>
-										{AVAILABILITY_LABELS[value]}
-									</option>
-								))}
-							</select>
-						</PropertyRow>
-						<PropertyRow label="Version" htmlFor="project-version" error={productErrors?.version?.message}>
-							<input
-								id="project-version"
-								type="text"
-								placeholder="1.0"
-								className={propertyInputClass}
-								{...register("product.version")}
-							/>
-						</PropertyRow>
-						<PropertyRow label="Released" htmlFor="project-released" error={productErrors?.releaseDate?.message}>
-							<input
-								id="project-released"
-								type="date"
-								className={propertyInputClass}
-								{...register("product.releaseDate")}
-							/>
-						</PropertyRow>
-					</>
-				) : (
-					<>
-						<PropertyRow label="Role" htmlFor="project-role" error={workErrors?.role?.message}>
-							<input
-								id="project-role"
-								type="text"
-								placeholder="Design & engineering"
-								className={propertyInputClass}
-								{...register("work.role")}
-							/>
-						</PropertyRow>
-						<PropertyRow label="Client" htmlFor="project-client" error={workErrors?.client?.message}>
-							<input
-								id="project-client"
-								type="text"
-								placeholder="Personal project"
-								className={propertyInputClass}
-								{...register("work.client")}
-							/>
-						</PropertyRow>
-						<PropertyRow label="Period" htmlFor="project-period" error={workErrors?.period?.message}>
-							<input
-								id="project-period"
-								type="text"
-								placeholder="2024 – 2025"
-								className={propertyInputClass}
-								{...register("work.period")}
-							/>
-						</PropertyRow>
-					</>
-				)}
+				<PropertyRow label="Role" htmlFor="project-role" error={detailErrors?.role?.message}>
+					<input
+						id="project-role"
+						type="text"
+						placeholder="Design & engineering"
+						className={propertyInputClass}
+						{...register("details.role")}
+					/>
+				</PropertyRow>
+				<PropertyRow label="Client" htmlFor="project-client" error={detailErrors?.client?.message}>
+					<input
+						id="project-client"
+						type="text"
+						placeholder="Personal project"
+						className={propertyInputClass}
+						{...register("details.client")}
+					/>
+				</PropertyRow>
+				<PropertyRow label="Period" htmlFor="project-period" error={detailErrors?.period?.message}>
+					<input
+						id="project-period"
+						type="text"
+						placeholder="2024 – 2025"
+						className={propertyInputClass}
+						{...register("details.period")}
+					/>
+				</PropertyRow>
 
 				<PropertyRow label="Tags" htmlFor="project-tags" error={errors.tags?.message ?? errors.tags?.root?.message}>
 					<Controller
