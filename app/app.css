@@ -69,9 +69,12 @@
 	--tracking-tight: 0em;
 }
 
-/* Text tones with their own dark values (WCAG AA on the page background):
-   text-secondary for taglines/subtitles, text-meta for dates, labels, hints */
+/* Theme tokens that carry their own dark values (no dark: variant needed):
+   bg-page for the page and page-level chrome (header, sidebars, sticky bars);
+   text-secondary for taglines/subtitles, text-meta for dates, labels, hints
+   (both WCAG AA on bg-page) */
 @theme inline {
+	--color-page: var(--paper);
 	--color-secondary: var(--ink-secondary);
 	--color-meta: var(--ink-meta);
 }
@@ -82,6 +85,8 @@
 		color-scheme: light;
 		font-kerning: normal;
 		text-rendering: optimizeLegibility;
+		/* Overscroll/rubber-band areas match the page instead of flashing white */
+		background-color: var(--paper);
 	}
 
 	html.dark {
@@ -89,12 +94,18 @@
 	}
 
 	:root {
-		--ink-secondary: var(--color-neutral-600); /* 7.8:1 on white */
-		--ink-meta: var(--color-neutral-500); /* 4.7:1 on white */
+		/* Light mode is a soft grey, not pure white: less glare for reading.
+		   Surfaces on it step one shade darker than they would on white
+		   (borders neutral-200/300, fills neutral-200); inputs, menus and
+		   popovers stay white as raised surfaces. */
+		--paper: oklch(95.5% 0 0); /* ≈ #eeeeee */
+		--ink-secondary: var(--color-neutral-700); /* 9.1:1 on --paper */
+		--ink-meta: var(--color-neutral-600); /* 6.8:1 on --paper (neutral-500 would be 4.2:1) */
 		font-optical-sizing: auto;
 	}
 
 	.dark {
+		--paper: var(--color-neutral-950);
 		--ink-secondary: var(--color-neutral-300);
 		--ink-meta: var(--color-neutral-400); /* 7.6:1 on neutral-950 */
 	}
@@ -202,13 +213,21 @@
 /* ---------- Post content (server-rendered by ~/lib/editor/render.server) ----------
  * Deliberately unlayered: the typography plugin's .prose rules live in a later
  * cascade layer than @layer components, so layered overrides would lose. */
+	/* The typography plugin's hairlines, one shade darker on the grey page
+	   (dark mode uses its separate --tw-prose-invert-* values) */
+	.prose-neutral {
+		--tw-prose-hr: var(--color-neutral-300);
+		--tw-prose-quote-borders: var(--color-neutral-300);
+		--tw-prose-th-borders: var(--color-neutral-400);
+		--tw-prose-td-borders: var(--color-neutral-300);
+	}
 	/* Code blocks: Shiki emits both themes as CSS variables (defaultColor: false) */
 	.code-block {
 		margin-block: 1.5em;
 		overflow: hidden;
 		border-radius: 0.5rem;
-		border: 1px solid var(--color-neutral-200);
-		background: var(--color-neutral-50);
+		border: 1px solid var(--color-neutral-300);
+		background: var(--color-neutral-100);
 	}
 	.dark .code-block {
 		border-color: var(--color-neutral-800);
@@ -216,7 +235,7 @@
 	}
 	.code-block figcaption {
 		padding: 0.4rem 0.9rem;
-		border-bottom: 1px solid var(--color-neutral-200);
+		border-bottom: 1px solid var(--color-neutral-300);
 		font-family: var(--font-mono);
 		font-size: 0.7rem;
 		color: var(--color-neutral-400);
@@ -300,7 +319,7 @@
 	.editor-popover {
 		z-index: 60;
 		border-radius: 0.6rem;
-		border: 1px solid var(--color-neutral-200);
+		border: 1px solid var(--color-neutral-300);
 		background: var(--color-white);
 		box-shadow:
 			0 1px 2px rgb(0 0 0 / 0.04),
@@ -323,7 +342,7 @@
 		color: var(--color-neutral-600);
 	}
 	.editor-tool:hover {
-		background: var(--color-neutral-100);
+		background: var(--color-neutral-200);
 		color: var(--color-neutral-900);
 	}
 	.editor-tool.is-active {
@@ -359,7 +378,7 @@
 		color: var(--color-neutral-400);
 	}
 	.editor-handle-button:hover {
-		background: var(--color-neutral-100);
+		background: var(--color-neutral-200);
 		color: var(--color-neutral-700);
 	}
 	.dark .editor-handle-button:hover {
@@ -429,7 +448,7 @@
 	/* Text being matched by the "/" menu */
 	.post-editor .tiptap .suggestion {
 		border-radius: 0.2rem;
-		background: var(--color-neutral-100);
+		background: var(--color-neutral-200);
 	}
 	.dark .post-editor .tiptap .suggestion {
 		background: var(--color-neutral-800);
@@ -499,10 +518,10 @@ media-controller:not([mediapaused]) .video-big-play {
 /* Audio: a compact card instead of the browser's bare player */
 .audio-card {
 	margin-block: 1.5em;
-	border: 1px solid var(--color-neutral-200);
+	border: 1px solid var(--color-neutral-300);
 	border-radius: 0.75rem;
 	padding: 0.85rem 0.9rem 0.5rem;
-	background: var(--color-neutral-50);
+	background: var(--color-neutral-100);
 }
 .dark .audio-card {
 	border-color: var(--color-neutral-800);
@@ -536,9 +555,9 @@ media-controller:not([mediapaused]) .video-big-play {
 	--media-primary-color: var(--color-neutral-800);
 	--media-secondary-color: transparent;
 	--media-control-background: transparent;
-	--media-control-hover-background: var(--color-neutral-200);
+	--media-control-hover-background: var(--color-neutral-300);
 	--media-range-bar-color: var(--color-neutral-900);
-	--media-range-track-background: var(--color-neutral-200);
+	--media-range-track-background: var(--color-neutral-300);
 	--media-time-range-buffered-color: var(--color-neutral-300);
 	--media-text-color: var(--color-neutral-600);
 	--media-font-family: var(--font-mono);
@@ -769,7 +788,7 @@ media-controller:not([mediapaused]) .video-big-play {
 }
 .prose table td,
 .prose table th {
-	border: 1px solid var(--color-neutral-200);
+	border: 1px solid var(--color-neutral-300);
 	padding: 0.45rem 0.7rem;
 	vertical-align: top;
 }
@@ -778,7 +797,7 @@ media-controller:not([mediapaused]) .video-big-play {
 	border-color: var(--color-neutral-800);
 }
 .prose table th {
-	background: var(--color-neutral-50);
+	background: var(--color-neutral-100);
 	text-align: left;
 }
 .dark .prose table th {
@@ -831,7 +850,7 @@ media-controller:not([mediapaused]) .video-big-play {
 }
 .block-menu-item:hover,
 .block-menu-item:focus-visible {
-	background: var(--color-neutral-100);
+	background: var(--color-neutral-200);
 	outline: none;
 }
 .dark .block-menu-item:hover,
@@ -855,7 +874,7 @@ media-controller:not([mediapaused]) .video-big-play {
 }
 .code-copy:hover,
 .code-copy:focus-visible {
-	background: var(--color-neutral-200);
+	background: var(--color-neutral-300);
 	color: var(--color-neutral-700);
 }
 .dark .code-copy:hover,
@@ -895,9 +914,9 @@ media-controller:not([mediapaused]) .video-big-play {
 .showcase-slide img,
 .showcase-slide video {
 	display: block;
-	border: 1px solid var(--color-neutral-100);
+	border: 1px solid var(--color-neutral-200);
 	border-radius: 0.75rem;
-	background: var(--color-neutral-50);
+	background: var(--color-neutral-100);
 }
 .dark .showcase-step-media img,
 .dark .showcase-step-media video,
@@ -921,12 +940,13 @@ media-controller:not([mediapaused]) .video-big-play {
 	display: none;
 }
 @media (min-width: 1024px) {
-	/* Wider than the reading column: up to 68rem, 2rem from the viewport edges */
+	/* Wider than the reading column: expands into the right margin while
+	   keeping its left edge aligned with the reading column next to the sidebar */
 	.showcase.is-enhanced {
 		display: grid;
 		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 		column-gap: 3.5rem;
-		margin-inline: calc(50% - min(34rem, 50vw - 2rem));
+		margin-inline-end: calc(-1 * max(0px, min(14rem, 50vw - 27.5rem)));
 	}
 	.showcase.is-enhanced .showcase-steps {
 		grid-row: 1;

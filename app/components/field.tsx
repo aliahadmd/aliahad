@@ -16,7 +16,7 @@ export function Field({
 }) {
 	return (
 		<div className={className}>
-			<label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+			<label className="mb-1 block text-xs font-medium text-meta dark:text-neutral-400">
 				{label}
 				{hint && <span className="ml-1 font-normal text-meta">{hint}</span>}
 				{children}

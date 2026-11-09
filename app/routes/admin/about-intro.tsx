@@ -33,7 +33,7 @@ export default function AboutIntro({ loaderData }: Route.ComponentProps) {
 			<h1 className="mt-4 text-3xl font-semibold italic text-neutral-900 md:text-4xl dark:text-neutral-100">
 				About intro
 			</h1>
-			<p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+			<p className="mt-2 text-sm text-meta dark:text-neutral-400">
 				The text at the top of /about. Changes stay a private draft until you publish them.
 			</p>
 			<div className="mt-6">

@@ -178,7 +178,7 @@ export function BlockMenu({
 							</button>
 						))}
 					</div>
-					<div className="my-1 h-px bg-neutral-100 dark:bg-neutral-800" />
+					<div className="my-1 h-px bg-neutral-200 dark:bg-neutral-800" />
 				</>
 			)}
 			<button type="button" role="menuitem" onClick={() => act(duplicate)} className="block-menu-item">

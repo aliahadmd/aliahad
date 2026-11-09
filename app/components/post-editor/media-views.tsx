@@ -9,7 +9,7 @@ import { formatDuration } from "~/lib/editor/media-nodes";
  */
 
 const fieldClass =
-	"mt-2 w-full border-0 bg-transparent p-0 text-sm text-neutral-500 placeholder:text-neutral-300 focus:outline-none dark:text-neutral-400 dark:placeholder:text-neutral-600";
+	"mt-2 w-full border-0 bg-transparent p-0 text-sm text-meta placeholder:text-neutral-400 focus:outline-none dark:text-neutral-400 dark:placeholder:text-neutral-600";
 
 function frameClass(selected: boolean) {
 	return `rounded-lg ${selected ? "outline-2 outline-offset-2 outline-sky-500" : ""}`;
@@ -43,7 +43,7 @@ export function AudioView({ node, updateAttributes, selected }: ReactNodeViewPro
 	const length = formatDuration(duration);
 	return (
 		<NodeViewWrapper
-			className={`my-6 rounded-xl border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-900 ${frameClass(selected)}`}
+			className={`my-6 rounded-xl border border-neutral-300 bg-neutral-100 p-3 dark:border-neutral-800 dark:bg-neutral-900 ${frameClass(selected)}`}
 		>
 			<div className="flex items-baseline gap-3">
 				<input
@@ -51,7 +51,7 @@ export function AudioView({ node, updateAttributes, selected }: ReactNodeViewPro
 					onChange={(event) => updateAttributes({ title: event.target.value })}
 					placeholder="Title"
 					aria-label="Audio title"
-					className="min-w-0 flex-1 border-0 bg-transparent p-0 font-semibold text-neutral-900 placeholder:text-neutral-300 focus:outline-none dark:text-neutral-100 dark:placeholder:text-neutral-600"
+					className="min-w-0 flex-1 border-0 bg-transparent p-0 font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none dark:text-neutral-100 dark:placeholder:text-neutral-600"
 				/>
 				{length && <span className="font-mono text-xs text-meta">{length}</span>}
 			</div>

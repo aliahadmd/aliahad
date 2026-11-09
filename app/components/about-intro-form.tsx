@@ -22,7 +22,7 @@ const LOCAL_DRAFT_KEY = "about-intro-draft";
 const PREVIEW_URL = "/about?preview=draft";
 
 const secondaryButtonClass =
-	"rounded-md border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900";
+	"rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900";
 
 type AboutIntroFormProps = {
 	published: StoredContent | null;
@@ -209,7 +209,7 @@ export function AboutIntroForm({ published, draft, draftSavedAt, publishedAt }: 
 				}}
 			/>
 
-			<div className="sticky bottom-0 z-20 -mx-6 mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 bg-white/90 px-6 py-3 backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-950/90">
+			<div className="sticky bottom-0 z-20 -mx-6 mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 bg-page/90 px-6 py-3 backdrop-blur-sm dark:border-neutral-800">
 				<div className="flex flex-wrap items-center gap-2">
 					<button type="submit" disabled={busy !== null || !dirty} className={secondaryButtonClass}>
 						{busy === "draft" ? "Saving…" : "Save draft"}
@@ -239,7 +239,7 @@ export function AboutIntroForm({ published, draft, draftSavedAt, publishedAt }: 
 					<Link
 						to="/about"
 						target="_blank"
-						className="text-sm text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+						className="text-sm text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 					>
 						View live ↗
 					</Link>

@@ -42,7 +42,7 @@ function Field({
 }) {
 	return (
 		<div>
-			<label className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+			<label className="mb-1 block text-xs font-medium text-meta dark:text-neutral-400">
 				{label}
 				{children}
 			</label>
@@ -130,7 +130,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 				)}
 
 				<div>
-					<span className="mb-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+					<span className="mb-1 block text-xs font-medium text-meta dark:text-neutral-400">
 						Avatar
 					</span>
 					<div className="flex items-center gap-4">
@@ -141,9 +141,9 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 								className="h-14 w-14 rounded-full object-cover"
 							/>
 						) : (
-							<div className="h-14 w-14 rounded-full bg-neutral-100 dark:bg-neutral-800" />
+							<div className="h-14 w-14 rounded-full bg-neutral-200 dark:bg-neutral-800" />
 						)}
-						<label className="cursor-pointer rounded-md border border-neutral-200 px-3 py-1.5 text-sm text-neutral-700 transition-colors hover:border-neutral-300 dark:border-neutral-800 dark:text-neutral-300 dark:hover:border-neutral-700">
+						<label className="cursor-pointer rounded-md border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 transition-colors hover:border-neutral-300 dark:border-neutral-800 dark:text-neutral-300 dark:hover:border-neutral-700">
 							{uploading ? "Uploading…" : "Upload image"}
 							<input
 								type="file"
@@ -157,7 +157,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
 							<button
 								type="button"
 								onClick={() => setValue("avatarKey", null, { shouldDirty: true })}
-								className="text-sm text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+								className="text-sm text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 							>
 								Remove
 							</button>
@@ -283,8 +283,8 @@ function UnusedMedia({
 	}
 
 	return (
-		<section className="mt-12 max-w-lg border-t border-neutral-100 pt-8 dark:border-neutral-800">
-			<h2 className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
+		<section className="mt-12 max-w-lg border-t border-neutral-200 pt-8 dark:border-neutral-800">
+			<h2 className="text-sm font-medium text-meta dark:text-neutral-400">
 				Unused uploads
 			</h2>
 			<p className="mt-1 text-xs text-meta">
@@ -294,7 +294,7 @@ function UnusedMedia({
 			{images.length === 0 ? (
 				<p className="mt-4 text-sm text-meta">Nothing to clean up.</p>
 			) : (
-				<ul className="mt-4 divide-y divide-neutral-100 dark:divide-neutral-800">
+				<ul className="mt-4 divide-y divide-neutral-200 dark:divide-neutral-800">
 					{images.map((image) => (
 						<li key={image.key} className="flex items-center gap-3 py-2">
 							{IMAGE_KEY.test(image.key) ? (
@@ -310,12 +310,12 @@ function UnusedMedia({
 									target="_blank"
 									rel="noreferrer"
 									title="Open"
-									className="flex h-10 w-10 items-center justify-center rounded bg-neutral-100 font-mono text-[10px] uppercase text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+									className="flex h-10 w-10 items-center justify-center rounded bg-neutral-200 font-mono text-[10px] uppercase text-meta dark:bg-neutral-800 dark:text-neutral-400"
 								>
 									{image.key.split(".").pop()}
 								</a>
 							)}
-							<span className="min-w-0 flex-1 truncate font-mono text-xs text-neutral-500 dark:text-neutral-400">
+							<span className="min-w-0 flex-1 truncate font-mono text-xs text-meta dark:text-neutral-400">
 								{image.key} · {formatBytes(image.size)}
 							</span>
 							<button

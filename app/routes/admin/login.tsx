@@ -124,7 +124,7 @@ export default function Login({ loaderData }: Route.ComponentProps) {
 					<form onSubmit={requestCode} noValidate>
 						<label
 							htmlFor="email"
-							className="mt-6 block text-xs font-medium text-neutral-500 dark:text-neutral-400"
+							className="mt-6 block text-xs font-medium text-meta dark:text-neutral-400"
 						>
 							Email
 						</label>
@@ -156,11 +156,11 @@ export default function Login({ loaderData }: Route.ComponentProps) {
 					</form>
 				) : (
 					<form onSubmit={verifyCode} noValidate>
-						<p className="mt-6 text-sm text-neutral-500 dark:text-neutral-400">{message}</p>
+						<p className="mt-6 text-sm text-meta dark:text-neutral-400">{message}</p>
 						<p className="mt-2 break-all text-xs text-meta">{email}</p>
 						<label
 							htmlFor="code"
-							className="mt-5 block text-xs font-medium text-neutral-500 dark:text-neutral-400"
+							className="mt-5 block text-xs font-medium text-meta dark:text-neutral-400"
 						>
 							Code
 						</label>
@@ -195,14 +195,14 @@ export default function Login({ loaderData }: Route.ComponentProps) {
 								type="button"
 								onClick={resendCode}
 								disabled={cooldown > 0}
-								className="text-sm text-neutral-500 transition-colors hover:text-neutral-900 disabled:opacity-50 dark:text-neutral-400 dark:hover:text-neutral-100"
+								className="text-sm text-meta transition-colors hover:text-neutral-900 disabled:opacity-50 dark:text-neutral-400 dark:hover:text-neutral-100"
 							>
 								{cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
 							</button>
 							<button
 								type="button"
 								onClick={resetEmail}
-								className="text-sm text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+								className="text-sm text-meta transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 							>
 								Use another email
 							</button>

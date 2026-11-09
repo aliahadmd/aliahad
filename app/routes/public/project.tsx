@@ -172,7 +172,7 @@ function Facts({ project }: { project: DetailProject }) {
 }
 
 const secondaryButtonClass =
-	"inline-flex items-center gap-1.5 rounded-md border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-900";
+	"inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-900";
 
 /** Main button, "Contact to buy", and (in the header) the secondary links. */
 function Actions({ project, withLinks = true }: { project: DetailProject; withLinks?: boolean }) {
@@ -212,7 +212,7 @@ function Actions({ project, withLinks = true }: { project: DetailProject; withLi
 					href={link.url}
 					target="_blank"
 					rel="noreferrer"
-					className="inline-flex items-center gap-1 px-1 font-mono text-[11px] text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+					className="inline-flex items-center gap-1 px-1 font-mono text-[11px] text-meta transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 				>
 					{link.label}
 					<ArrowUpRightIcon className="h-3 w-3" />
@@ -234,13 +234,13 @@ function Highlights({ project }: { project: DetailProject }) {
 	if (project.highlights.length === 0) return null;
 	return (
 		<dl
-			className={`mt-10 grid gap-px overflow-hidden rounded-lg border border-neutral-100 bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-800 ${
+			className={`mt-10 grid gap-px overflow-hidden rounded-lg border border-neutral-200 bg-neutral-200 dark:border-neutral-800 dark:bg-neutral-800 ${
 				HIGHLIGHT_COLUMNS[project.highlights.length] ?? "grid-cols-2"
 			}`}
 		>
 			{project.highlights.map((highlight) => (
-				<div key={highlight.label} className="flex flex-col-reverse bg-white px-4 py-4 dark:bg-neutral-950">
-					<dt className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{highlight.label}</dt>
+				<div key={highlight.label} className="flex flex-col-reverse bg-page px-4 py-4">
+					<dt className="mt-1 text-xs text-meta dark:text-neutral-400">{highlight.label}</dt>
 					<dd className="editorial-heading text-xl text-neutral-900 dark:text-neutral-100">
 						{highlight.value}
 					</dd>
@@ -260,11 +260,11 @@ function ClosingActions({ project }: { project: DetailProject }) {
 	const hasButton = (project.url && project.action) || details.acceptsInquiries;
 	if (!hasButton) return null;
 	return (
-		<aside className="mt-14 flex flex-col gap-4 rounded-xl border border-neutral-100 p-6 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800">
+		<aside className="mt-14 flex flex-col gap-4 rounded-xl border border-neutral-200 p-6 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800">
 			<div>
 				<p className="editorial-heading text-lg text-neutral-900 dark:text-neutral-100">{project.name}</p>
 				{hasPricing(project.details) && (
-					<p className="mt-1 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">{formatPrice(details)}</p>
+					<p className="mt-1 font-mono text-[11px] text-meta dark:text-neutral-400">{formatPrice(details)}</p>
 				)}
 			</div>
 			<Actions project={project} withLinks={false} />
@@ -296,7 +296,7 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 					{details && (
 						<div className="flex flex-wrap items-center gap-2">
 							{hasPricing(project.details) && (
-								<span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-mono text-[11px] text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+								<span className="rounded-full bg-neutral-200 px-2.5 py-0.5 font-mono text-[11px] text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
 									{formatPrice(details)}
 								</span>
 							)}
@@ -325,7 +325,7 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 						src={`/images/${project.coverKey}`}
 						alt=""
 						fetchPriority="high"
-						className="mt-10 w-full rounded-lg border border-neutral-100 dark:border-neutral-800"
+						className="mt-10 w-full rounded-lg border border-neutral-200 dark:border-neutral-800"
 					/>
 				)}
 
@@ -340,7 +340,7 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 						{project.tags.map((tag) => (
 							<li
 								key={tag}
-								className="rounded-full border border-neutral-200 px-2.5 py-0.5 font-mono text-[11px] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400"
+								className="rounded-full border border-neutral-300 px-2.5 py-0.5 font-mono text-[11px] text-meta dark:border-neutral-800 dark:text-neutral-400"
 							>
 								{tag}
 							</li>
@@ -354,7 +354,7 @@ export default function ProjectPage({ loaderData }: Route.ComponentProps) {
 			{(previous || next) && (
 				<nav
 					aria-label={`More ${group.label.toLowerCase()}`}
-					className="mt-20 grid grid-cols-2 gap-6 border-t border-neutral-100 pt-8 dark:border-neutral-800"
+					className="mt-20 grid grid-cols-2 gap-6 border-t border-neutral-200 pt-8 dark:border-neutral-800"
 				>
 					<div>
 						{previous && (

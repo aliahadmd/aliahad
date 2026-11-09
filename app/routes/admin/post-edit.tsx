@@ -63,7 +63,7 @@ export default function PostEdit({ loaderData }: Route.ComponentProps) {
 				<Link
 					to={`/writing/${post.slug}`}
 					target="_blank"
-					className="text-sm text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+					className="text-sm text-meta transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 				>
 					{post.status === "published" ? "View post ↗" : "Preview draft ↗"}
 				</Link>

@@ -67,7 +67,7 @@ export default function ProjectEdit({ loaderData }: Route.ComponentProps) {
 				<Link
 					to={projectPath(project)}
 					target="_blank"
-					className="text-sm text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+					className="text-sm text-meta transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 				>
 					{project.status === "published" ? "View page ↗" : "Preview draft ↗"}
 				</Link>

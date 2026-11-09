@@ -37,7 +37,7 @@ function replyHref(inquiry: Inquiry): string {
 }
 
 const actionClass =
-	"rounded-md px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
+	"rounded-md px-2.5 py-1 text-xs font-medium text-meta transition-colors hover:bg-neutral-200 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
 
 export default function Inquiries({ loaderData }: Route.ComponentProps) {
 	const { inquiries } = loaderData;
@@ -84,8 +84,8 @@ export default function Inquiries({ loaderData }: Route.ComponentProps) {
 							onClick={() => setFilter(value)}
 							className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
 								filter === value
-									? "bg-neutral-100 font-semibold text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100"
-									: "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+									? "bg-neutral-200 font-semibold text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100"
+									: "text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 							}`}
 						>
 							{label}
@@ -113,14 +113,14 @@ export default function Inquiries({ loaderData }: Route.ComponentProps) {
 					{visible.map((inquiry) => (
 						<li
 							key={inquiry.id}
-							className="rounded-lg border border-neutral-100 p-4 dark:border-neutral-800"
+							className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800"
 						>
 							<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 								<p className="text-sm">
 									<span className="font-medium text-neutral-900 dark:text-neutral-100">{inquiry.name}</span>
 									<a
 										href={`mailto:${inquiry.email}`}
-										className="ml-2 text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+										className="ml-2 text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 									>
 										{inquiry.email}
 									</a>

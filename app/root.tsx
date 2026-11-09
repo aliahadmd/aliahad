@@ -42,7 +42,7 @@ export function Layout({ children }: { children: ReactNode }) {
 				<Meta />
 				<Links />
 			</head>
-			<body className="bg-white font-serif text-neutral-900 dark:bg-neutral-950 dark:antialiased dark:text-neutral-100">
+			<body className="bg-page font-serif text-neutral-900 dark:antialiased dark:text-neutral-100">
 				<ThemeProvider>{children}</ThemeProvider>
 				<ScrollRestoration />
 				<Scripts />
@@ -66,7 +66,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 	return (
 		<main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col items-start justify-center gap-3 px-6">
 			<h1 className="text-2xl font-semibold">{heading}</h1>
-			<p className="text-neutral-500 dark:text-neutral-400">{detail}</p>
+			<p className="text-meta dark:text-neutral-400">{detail}</p>
 			<Link
 				to="/"
 				className="text-sm font-medium text-neutral-900 underline underline-offset-4 dark:text-neutral-100"

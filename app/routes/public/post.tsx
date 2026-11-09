@@ -89,7 +89,7 @@ export default function Post({ loaderData }: Route.ComponentProps) {
 			</article>
 
 			{readNext.length > 0 && (
-				<aside className="mt-20 border-t border-neutral-100 pt-8 dark:border-neutral-800">
+				<aside className="mt-20 border-t border-neutral-200 pt-8 dark:border-neutral-800">
 					<span aria-hidden="true" className="block h-0.5 w-4 bg-orange-500" />
 					<h2 className="editorial-label mt-4 text-sm text-meta">
 						Read next

@@ -67,7 +67,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 					No posts yet. Write your first one.
 				</p>
 			) : (
-				<ul className="mt-6 divide-y divide-neutral-100 dark:divide-neutral-800">
+				<ul className="mt-6 divide-y divide-neutral-200 dark:divide-neutral-800">
 					{posts.map((post) => (
 						<li key={post.id} className="flex items-center gap-3">
 							<FeaturedStarButton

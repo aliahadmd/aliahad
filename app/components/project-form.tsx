@@ -59,7 +59,7 @@ type ProjectFormProps = {
 
 const selectClass = `${propertyInputClass} cursor-pointer`;
 const smallButtonClass =
-	"rounded-md px-2 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-40 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
+	"rounded-md px-2 py-1 text-xs font-medium text-meta transition-colors hover:bg-neutral-200 hover:text-neutral-900 disabled:opacity-40 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
 
 function PropertyRow({
 	label,
@@ -328,7 +328,7 @@ export function ProjectForm({
 				onKeyDown={(event) => {
 					if (event.key === "Enter") event.preventDefault();
 				}}
-				className="field-sizing-content resize-none border-0 bg-transparent p-0 text-3xl font-semibold italic leading-tight text-neutral-900 placeholder:text-neutral-300 focus:outline-none md:text-4xl dark:text-neutral-100 dark:placeholder:text-neutral-700"
+				className="field-sizing-content resize-none border-0 bg-transparent p-0 text-3xl font-semibold italic leading-tight text-neutral-900 placeholder:text-neutral-400 focus:outline-none md:text-4xl dark:text-neutral-100 dark:placeholder:text-neutral-700"
 				{...register("name")}
 			/>
 			{errors.name && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.name.message}</p>}
@@ -336,12 +336,12 @@ export function ProjectForm({
 				type="text"
 				aria-label="Tagline"
 				placeholder="A one-line tagline"
-				className="mt-2 border-0 bg-transparent p-0 text-[17px] italic text-neutral-500 placeholder:text-neutral-300 focus:outline-none dark:text-neutral-400 dark:placeholder:text-neutral-700"
+				className="mt-2 border-0 bg-transparent p-0 text-[17px] italic text-meta placeholder:text-neutral-400 focus:outline-none dark:text-neutral-400 dark:placeholder:text-neutral-700"
 				{...register("tagline")}
 			/>
 			{errors.tagline && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.tagline.message}</p>}
 
-			<div className="mt-5 flex flex-col gap-1 border-b border-neutral-100 pb-5 dark:border-neutral-800">
+			<div className="mt-5 flex flex-col gap-1 border-b border-neutral-200 pb-5 dark:border-neutral-800">
 				<PropertyRow label="Type" htmlFor="project-kind">
 					<select
 						id="project-kind"
@@ -486,7 +486,7 @@ export function ProjectForm({
 													className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
 														selected
 															? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
-															: "border-neutral-200 text-neutral-500 hover:border-neutral-400 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-600"
+															: "border-neutral-300 text-meta hover:border-neutral-400 dark:border-neutral-800 dark:text-neutral-400 dark:hover:border-neutral-600"
 													}`}
 												>
 													{PLATFORM_LABELS[platform]}
@@ -594,10 +594,10 @@ export function ProjectForm({
 						<img
 							src={`/images/${coverKey}`}
 							alt="Cover preview"
-							className="h-24 rounded-md border border-neutral-100 object-cover dark:border-neutral-800"
+							className="h-24 rounded-md border border-neutral-200 object-cover dark:border-neutral-800"
 						/>
 					)}
-					<label className={`${smallButtonClass} cursor-pointer border border-neutral-200 dark:border-neutral-800`}>
+					<label className={`${smallButtonClass} cursor-pointer border border-neutral-300 dark:border-neutral-800`}>
 						{uploading ? "Uploading…" : coverKey ? "Replace" : "Upload"}
 						<input
 							type="file"
@@ -636,7 +636,7 @@ export function ProjectForm({
 										aria-label={`Highlight ${index + 1} value`}
 										placeholder="10k+"
 										maxLength={MAX_HIGHLIGHT_VALUE}
-										className={`${propertyInputClass} max-w-28 border-neutral-100 font-semibold dark:border-neutral-800`}
+										className={`${propertyInputClass} max-w-28 border-neutral-200 font-semibold dark:border-neutral-800`}
 										{...register(`highlights.${index}.value`)}
 									/>
 									<input
@@ -644,7 +644,7 @@ export function ProjectForm({
 										aria-label={`Highlight ${index + 1} label`}
 										placeholder="monthly users"
 										maxLength={MAX_HIGHLIGHT_LABEL}
-										className={`${propertyInputClass} border-neutral-100 dark:border-neutral-800`}
+										className={`${propertyInputClass} border-neutral-200 dark:border-neutral-800`}
 										{...register(`highlights.${index}.label`)}
 									/>
 									<button
@@ -690,14 +690,14 @@ export function ProjectForm({
 										type="text"
 										aria-label={`Link ${index + 1} label`}
 										placeholder="Source"
-										className={`${propertyInputClass} max-w-32 border-neutral-100 dark:border-neutral-800`}
+										className={`${propertyInputClass} max-w-32 border-neutral-200 dark:border-neutral-800`}
 										{...register(`links.${index}.label`)}
 									/>
 									<input
 										type="url"
 										aria-label={`Link ${index + 1} URL`}
 										placeholder="https://github.com/…"
-										className={`${propertyInputClass} border-neutral-100 dark:border-neutral-800`}
+										className={`${propertyInputClass} border-neutral-200 dark:border-neutral-800`}
 										{...register(`links.${index}.url`)}
 									/>
 									<button
@@ -727,7 +727,7 @@ export function ProjectForm({
 				</div>
 			</section>
 
-			<div className="mt-8 border-t border-neutral-100 pt-6 dark:border-neutral-800">
+			<div className="mt-8 border-t border-neutral-200 pt-6 dark:border-neutral-800">
 				<Controller
 					control={control}
 					name="contentJson"
@@ -752,11 +752,11 @@ export function ProjectForm({
 				{errors.contentJson && <p className={fieldErrorClass}>{errors.contentJson.message}</p>}
 			</div>
 
-			<div className="sticky bottom-0 z-20 -mx-6 mt-4 flex items-center justify-between gap-3 border-t border-neutral-100 bg-white/90 px-6 py-3 backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-950/90">
+			<div className="sticky bottom-0 z-20 -mx-6 mt-4 flex items-center justify-between gap-3 border-t border-neutral-200 bg-page/90 px-6 py-3 backdrop-blur-sm dark:border-neutral-800">
 				<div className="flex items-center gap-3">
 					<select
 						aria-label="Status"
-						className="rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
+						className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
 						{...register("status")}
 					>
 						<option value="draft">Draft</option>

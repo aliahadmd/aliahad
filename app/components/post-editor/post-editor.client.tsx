@@ -150,7 +150,7 @@ function SelectionToolbar({ editor }: { editor: Editor }) {
 							<span className={className}>{label}</span>
 						</button>
 					))}
-					<span className="mx-0.5 h-5 w-px bg-neutral-200 dark:bg-neutral-700" aria-hidden="true" />
+					<span className="mx-0.5 h-5 w-px bg-neutral-300 dark:bg-neutral-700" aria-hidden="true" />
 					<button
 						type="button"
 						title="Link (⌘K)"
@@ -355,7 +355,7 @@ export default function PostEditor({
 			{(busy || upload.error) && (
 				<div
 					role="status"
-					className="sticky bottom-16 z-10 mt-2 rounded-md border border-neutral-200 bg-white/95 px-3 py-2 text-xs shadow-sm backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-900/95"
+					className="sticky bottom-16 z-10 mt-2 rounded-md border border-neutral-300 bg-white/95 px-3 py-2 text-xs shadow-sm backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-900/95"
 				>
 					{busy ? (
 						<>
@@ -369,7 +369,7 @@ export default function PostEditor({
 								)}
 							</div>
 							{upload.progress !== null && (
-								<div className="mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+								<div className="mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
 									<div
 										className="h-full bg-neutral-900 transition-[width] duration-200 dark:bg-neutral-100"
 										style={{ width: `${Math.round(upload.progress * 100)}%` }}

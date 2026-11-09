@@ -70,7 +70,7 @@ export function ThemeToggle() {
 			onClick={() => setTheme(NEXT[theme])}
 			title={`${LABELS[theme]} — click to switch`}
 			aria-label={`${LABELS[theme]} active, switch theme`}
-			className="rounded-full p-2 text-meta transition-colors hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-900 dark:hover:text-neutral-300"
+			className="rounded-full p-2 text-meta transition-colors hover:bg-neutral-200 hover:text-neutral-600 dark:hover:bg-neutral-900 dark:hover:text-neutral-300"
 		>
 			{theme === "light" ? <SunIcon /> : theme === "dark" ? <MoonIcon /> : <MonitorIcon />}
 		</button>

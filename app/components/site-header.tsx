@@ -38,10 +38,10 @@ function CloseIcon() {
 }
 
 const iconButtonClass =
-	"-ml-1.5 rounded-md p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
+	"-ml-1.5 rounded-md p-1.5 text-meta transition-colors hover:bg-neutral-200 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
 
 const breadcrumbLinkClass =
-	"truncate text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100";
+	"truncate text-meta transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100";
 
 const menuLinkClass =
 	"text-xl font-semibold text-neutral-900 transition-colors hover:text-neutral-500 dark:text-neutral-100 dark:hover:text-neutral-400";
@@ -54,14 +54,19 @@ const SECTIONS: { label: string; href: string }[] = [
 	{ label: "Contact", href: "/contact" },
 ];
 
+function isSectionActive(pathname: string, href: string): boolean {
+	if (href === "/") return pathname === "/";
+	return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function SiteHeader({ settings }: { settings: SiteSettings }) {
 	const { pathname } = useLocation();
-	// The menu belongs to the page it was opened on, so any navigation closes it
+	// The mobile menu belongs to the page it was opened on, so any navigation closes it
 	const [openOn, setOpenOn] = useState<string | null>(null);
 	const open = openOn === pathname;
 	const setOpen = (next: boolean) => setOpenOn(next ? pathname : null);
 
-	// Escape closes; lock body scroll while the menu is open
+	// Escape closes; lock body scroll while the mobile menu is open
 	useEffect(() => {
 		if (!open) return;
 		const onKey = (event: KeyboardEvent) => {
@@ -81,8 +86,48 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
 
 	return (
 		<>
-			<header className="sticky top-0 z-40 bg-white/80 backdrop-blur-sm dark:bg-neutral-950/80">
-				<div className="flex h-12 items-center justify-between px-4 md:px-6">
+			{/* Desktop academic sidebar: pinned immediately to the left of the reading column */}
+			<aside
+				aria-label="Site navigation"
+				className="hidden md:sticky md:top-16 md:flex md:flex-col md:items-start md:self-start"
+			>
+				{settings.displayName && (
+					<Link
+						to="/"
+						className="mb-8 editorial-heading text-[15px] text-neutral-900 transition-colors hover:text-neutral-600 dark:text-neutral-100 dark:hover:text-neutral-300"
+					>
+						{settings.displayName}
+					</Link>
+				)}
+
+				<nav aria-label="Main" className="flex flex-col items-start gap-2.5">
+					{[{ label: "Home", href: "/" }, ...SECTIONS].map(({ label, href }) => {
+						const active = isSectionActive(pathname, href);
+						return (
+							<Link
+								key={href}
+								to={href}
+								aria-current={active ? "page" : undefined}
+								className={`text-[15px] transition-colors ${
+									active
+										? "font-semibold italic text-neutral-900 dark:text-neutral-100"
+										: "text-meta hover:text-neutral-900 dark:hover:text-neutral-100"
+								}`}
+							>
+								{label}
+							</Link>
+						);
+					})}
+				</nav>
+
+				<div className="mt-10 -ml-2">
+					<ThemeToggle />
+				</div>
+			</aside>
+
+			{/* Mobile top bar + full-screen menu */}
+			<header className="sticky top-0 z-40 -mx-6 bg-page/80 px-6 backdrop-blur-sm md:hidden">
+				<div className="flex h-12 items-center justify-between">
 					<div className="flex min-w-0 items-center gap-3">
 						<button
 							type="button"
@@ -94,7 +139,7 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
 							<MenuIcon />
 						</button>
 						{pathname !== "/" && (
-							<nav className="flex min-w-0 items-center gap-2 text-sm text-meta">
+							<nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm text-meta">
 								<Link to="/" className={breadcrumbLinkClass}>
 									{name}
 								</Link>
@@ -122,7 +167,7 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
 					role="dialog"
 					aria-modal="true"
 					aria-label="Site menu"
-					className="fixed inset-0 z-50 overflow-y-auto bg-white px-4 py-1.5 dark:bg-neutral-950 md:px-6"
+					className="fixed inset-0 z-50 overflow-y-auto bg-page px-6 py-1.5 md:hidden"
 				>
 					<div className="flex h-9 items-center">
 						<button

@@ -105,9 +105,9 @@ function isSectionActive(pathname: string, to: string, also?: string): boolean {
 const rowClass =
 	"flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors";
 const idleRowClass =
-	"text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
+	"text-meta hover:bg-neutral-200 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
 const iconButtonClass =
-	"rounded-md p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
+	"rounded-md p-2 text-meta transition-colors hover:bg-neutral-200 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100";
 
 function subscribeToMedia(onChange: () => void) {
 	const media = window.matchMedia(DESKTOP_QUERY);
@@ -204,7 +204,7 @@ export function AdminShell({
 				id={SIDEBAR_ID}
 				aria-label="Admin"
 				inert={!sidebarVisible}
-				className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-neutral-100 bg-white transition-transform duration-200 ease-out motion-reduce:transition-none dark:border-neutral-800 dark:bg-neutral-950 ${
+				className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-neutral-200 bg-page transition-transform duration-200 ease-out motion-reduce:transition-none dark:border-neutral-800 ${
 					mobileOpen ? "translate-x-0" : "-translate-x-full"
 				} ${collapsed ? "md:-translate-x-full" : "md:translate-x-0"}`}
 			>
@@ -233,7 +233,7 @@ export function AdminShell({
 								aria-current={active ? "page" : undefined}
 								className={`${rowClass} ${
 									active
-										? "bg-neutral-100 font-semibold text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100"
+										? "bg-neutral-200 font-semibold text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100"
 										: idleRowClass
 								}`}
 							>
@@ -251,7 +251,7 @@ export function AdminShell({
 					})}
 				</nav>
 
-				<div className="flex flex-col gap-0.5 border-t border-neutral-100 px-3 py-3 dark:border-neutral-800">
+				<div className="flex flex-col gap-0.5 border-t border-neutral-200 px-3 py-3 dark:border-neutral-800">
 					<a href="/" target="_blank" rel="noreferrer" className={`${rowClass} ${idleRowClass}`}>
 						<ExternalIcon />
 						View site
@@ -273,7 +273,7 @@ export function AdminShell({
 				}`}
 			>
 				<header
-					className={`sticky top-0 z-30 flex h-14 items-center border-b border-neutral-100 bg-white/80 px-4 backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-950/80 ${
+					className={`sticky top-0 z-30 flex h-14 items-center border-b border-neutral-200 bg-page/80 px-4 backdrop-blur-sm dark:border-neutral-800 ${
 						collapsed ? "" : "md:hidden"
 					}`}
 				>

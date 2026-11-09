@@ -70,7 +70,7 @@ function EntryFields({
 	});
 
 	return (
-		<form onSubmit={submit} className="rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
+		<form onSubmit={submit} className="rounded-md border border-neutral-300 p-4 dark:border-neutral-800">
 			{errors.root && (
 				<p className="mb-3 text-xs text-rose-600 dark:text-rose-400">{errors.root.message}</p>
 			)}
@@ -131,7 +131,7 @@ function EntryFields({
 				<button
 					type="button"
 					onClick={onCancel}
-					className="text-sm text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+					className="text-sm text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 				>
 					Cancel
 				</button>
@@ -189,10 +189,10 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 				</p>
 			)}
 
-			<section className="mt-6 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+			<section className="mt-6 rounded-lg border border-neutral-300 p-4 dark:border-neutral-800">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="flex items-center gap-2">
-						<h2 className="text-sm font-medium text-neutral-500 dark:text-neutral-400">Intro</h2>
+						<h2 className="text-sm font-medium text-meta dark:text-neutral-400">Intro</h2>
 						{hasDraft && (
 							<span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
 								Unpublished draft
@@ -205,7 +205,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 								href="/about?preview=draft"
 								target="_blank"
 								rel="noreferrer"
-								className="text-sm text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+								className="text-sm text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 							>
 								Preview draft ↗
 							</a>
@@ -225,7 +225,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 				return (
 					<section key={key} className="mt-10">
 						<div className="flex items-center justify-between">
-							<h2 className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
+							<h2 className="text-sm font-medium text-meta dark:text-neutral-400">
 								{label}
 							</h2>
 							{addingSection !== key && (
@@ -235,7 +235,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 										setAddingSection(key);
 										setEditingId(null);
 									}}
-									className="text-sm text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+									className="text-sm text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 								>
 									+ Add
 								</button>
@@ -260,7 +260,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 						{entries.length === 0 && addingSection !== key ? (
 							<p className="mt-3 text-sm text-meta">No entries.</p>
 						) : (
-							<ul className="mt-2 divide-y divide-neutral-100 dark:divide-neutral-800">
+							<ul className="mt-2 divide-y divide-neutral-200 dark:divide-neutral-800">
 								{entries.map((entry, index) => (
 									<li key={entry.id} className="py-3">
 										{editingId === entry.id ? (
@@ -326,7 +326,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 															setEditingId(entry.id);
 															setAddingSection(null);
 														}}
-														className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+														className="text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 													>
 														Edit
 													</button>

@@ -107,7 +107,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 						return (
 							<section key={kind}>
 								<h2 className="text-sm text-meta">{label}</h2>
-								<ul className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+								<ul className="mt-3 divide-y divide-neutral-200 dark:divide-neutral-800">
 									{groupProjects.map((project, index) => (
 										<li key={project.id} className="flex items-center justify-between gap-4 py-3">
 											<FeaturedStarButton
@@ -149,7 +149,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
 												</button>
 												<Link
 													to={`/admin/projects/${project.id}/edit`}
-													className="text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+													className="text-meta hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
 												>
 													Edit
 												</Link>

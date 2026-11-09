@@ -24,9 +24,11 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 export default function PublicLayout({ loaderData }: Route.ComponentProps) {
 	return (
 		<div className="min-h-screen">
-			<SiteHeader settings={loaderData.settings} />
-			<div className="mx-auto w-full max-w-2xl px-6 pb-20 pt-10 md:pt-16">
-				<Outlet />
+			<div className="mx-auto w-full max-w-5xl px-6 pb-20 md:grid md:grid-cols-[11rem_minmax(0,42rem)] md:justify-center md:gap-14 md:pt-16 lg:gap-20">
+				<SiteHeader settings={loaderData.settings} />
+				<div className="min-w-0 pt-8 md:pt-0">
+					<Outlet />
+				</div>
 			</div>
 		</div>
 	);

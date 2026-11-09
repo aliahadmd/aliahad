@@ -164,12 +164,12 @@ export function PostForm({
 				onKeyDown={(event) => {
 					if (event.key === "Enter") event.preventDefault();
 				}}
-				className="field-sizing-content resize-none border-0 bg-transparent p-0 text-3xl font-semibold italic leading-tight text-neutral-900 placeholder:text-neutral-300 focus:outline-none md:text-4xl dark:text-neutral-100 dark:placeholder:text-neutral-700"
+				className="field-sizing-content resize-none border-0 bg-transparent p-0 text-3xl font-semibold italic leading-tight text-neutral-900 placeholder:text-neutral-400 focus:outline-none md:text-4xl dark:text-neutral-100 dark:placeholder:text-neutral-700"
 				{...register("title")}
 			/>
 			{errors.title && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.title.message}</p>}
 
-			<div className="mt-5 flex flex-col gap-1 border-b border-neutral-100 pb-5 dark:border-neutral-800">
+			<div className="mt-5 flex flex-col gap-1 border-b border-neutral-200 pb-5 dark:border-neutral-800">
 				<div className="flex items-start gap-2">
 					<label htmlFor="post-slug" className={propertyLabelClass}>
 						URL
@@ -245,11 +245,11 @@ export function PostForm({
 				/>
 			</div>
 
-			<div className="sticky bottom-0 z-20 -mx-6 mt-4 flex items-center justify-between gap-3 border-t border-neutral-100 bg-white/90 px-6 py-3 backdrop-blur-sm dark:border-neutral-800 dark:bg-neutral-950/90">
+			<div className="sticky bottom-0 z-20 -mx-6 mt-4 flex items-center justify-between gap-3 border-t border-neutral-200 bg-page/90 px-6 py-3 backdrop-blur-sm dark:border-neutral-800">
 				<div className="flex items-center gap-3">
 					<select
 						aria-label="Status"
-						className="rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
+						className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
 						{...register("status")}
 					>
 						<option value="draft">Draft</option>

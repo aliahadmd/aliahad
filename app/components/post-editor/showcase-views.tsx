@@ -12,7 +12,7 @@ import { uploadShowcaseMedia } from "./media-upload";
 const ACCEPT = `${acceptFor("image")},${acceptFor("video")}`;
 
 const toolClass =
-	"rounded px-2 py-1 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100";
+	"rounded px-2 py-1 text-xs font-medium text-meta transition-colors hover:bg-neutral-200 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100";
 
 export function ShowcaseView({ editor, node, getPos }: ReactNodeViewProps) {
 	function addStep() {
@@ -31,7 +31,7 @@ export function ShowcaseView({ editor, node, getPos }: ReactNodeViewProps) {
 		<NodeViewWrapper
 			as="section"
 			data-type="showcase"
-			className="my-8 rounded-xl border border-neutral-200 p-3 dark:border-neutral-800"
+			className="my-8 rounded-xl border border-neutral-300 p-3 dark:border-neutral-800"
 		>
 			<div contentEditable={false} className="not-prose mb-3 flex items-baseline justify-between gap-3 px-1">
 				<span className="font-mono text-[11px] uppercase tracking-wide text-meta">Showcase</span>
@@ -77,7 +77,7 @@ export function ShowcaseStepView({ editor, node, getPos, updateAttributes }: Rea
 	}
 
 	return (
-		<NodeViewWrapper className="grid gap-4 rounded-lg bg-neutral-50 p-3 sm:grid-cols-[minmax(0,1fr)_14rem] dark:bg-neutral-900/60">
+		<NodeViewWrapper className="grid gap-4 rounded-lg bg-neutral-100 p-3 sm:grid-cols-[minmax(0,1fr)_14rem] dark:bg-neutral-900/60">
 			<NodeViewContent className="min-w-0 [&>*>:first-child]:mt-0 [&>*>:last-child]:mb-0 [&>:first-child]:mt-0 [&>:last-child]:mb-0" />
 			<div contentEditable={false} className="not-prose flex flex-col gap-2">
 				{src ? (
@@ -98,7 +98,7 @@ export function ShowcaseStepView({ editor, node, getPos, updateAttributes }: Rea
 				) : (
 					<label
 						htmlFor={inputId}
-						className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-neutral-300 text-center text-xs text-neutral-500 hover:border-neutral-500 dark:border-neutral-700 dark:text-neutral-400"
+						className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-neutral-300 text-center text-xs text-meta hover:border-neutral-500 dark:border-neutral-700 dark:text-neutral-400"
 					>
 						<span className="text-lg" aria-hidden="true">
 							▣
@@ -112,11 +112,11 @@ export function ShowcaseStepView({ editor, node, getPos, updateAttributes }: Rea
 						onChange={(event) => updateAttributes({ alt: event.target.value })}
 						placeholder={kind === "video" ? "Describe the video" : "Alt text (describe the image)"}
 						aria-label="Media description"
-						className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-950"
+						className="w-full rounded border border-neutral-300 bg-white px-2 py-1 text-xs focus:border-neutral-400 focus:outline-none dark:border-neutral-800 dark:bg-neutral-950"
 					/>
 				)}
 				{progress !== null && (
-					<p className="font-mono text-[11px] text-neutral-500">Uploading… {Math.round(progress * 100)}%</p>
+					<p className="font-mono text-[11px] text-meta">Uploading… {Math.round(progress * 100)}%</p>
 				)}
 				{error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
 				<div className="flex flex-wrap gap-1">

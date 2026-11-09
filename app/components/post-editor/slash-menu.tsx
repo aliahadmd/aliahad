@@ -66,17 +66,17 @@ export function SlashMenu({ items, command, ref }: SlashMenuProps) {
 							command(item);
 						}}
 						className={`flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left ${
-							index === selected ? "bg-neutral-100 dark:bg-neutral-800" : ""
+							index === selected ? "bg-neutral-200 dark:bg-neutral-800" : ""
 						}`}
 					>
-						<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-white font-mono text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+						<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-neutral-300 bg-white font-mono text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
 							{item.glyph}
 						</span>
 						<span className="min-w-0">
 							<span className="block text-sm font-medium text-neutral-900 dark:text-neutral-100">
 								{item.title}
 							</span>
-							<span className="block truncate text-xs text-neutral-500 dark:text-neutral-400">
+							<span className="block truncate text-xs text-meta dark:text-neutral-400">
 								{item.description}
 							</span>
 						</span>
